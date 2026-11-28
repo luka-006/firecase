@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { requireAdmin } from '@/lib/auth'
 import { money } from '@/lib/money'
 import { listInactiveAcceptedSets, listSetProposals } from '@/lib/set-proposals'
-import { SET_ENTITY_LABEL } from '@/lib/setovi'
+import { SET_ADMIN_HREF, SET_ENTITY_LABEL } from '@/lib/setovi'
 import { DbError } from '@/components/admin/DbError'
 import { SetProposalBoard, type SetProposalListItem } from '@/components/admin/SetProposalBoard'
 import { publishAcceptedSetsNow } from '../actions'
@@ -34,7 +34,10 @@ export default async function AdminSetsPage({ searchParams }: { searchParams: Pr
     }))
     return (
       <div className="space-y-6">
-        <h1 className="h-display text-2xl">{SET_ENTITY_LABEL}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="h-display text-2xl">{SET_ENTITY_LABEL}</h1>
+          <Link href={`${SET_ADMIN_HREF}/novi`} className="btn btn-sm min-h-11 touch-manipulation">+ Novi set</Link>
+        </div>
         <p className="text-sm text-mute">Prihvat samo priprema set. Ostaje skriven dok ne kliknete Objavi. Uredi set otvara postojeći obrazac. Skice, na čekanju i odbijeni se ne prikazuju kupcima.</p>
         {published != null && <p className="text-sm text-emerald-300">Objavljeno setova: {Number(published) || 0}. Cijene, slike, sadržaj i dostava nisu dirani.</p>}
         {hidden.length > 0 && (

@@ -10,7 +10,8 @@ export const SET_ADMIN_HREF = '/admin/setovi'
 export const SET_ITEM_MIN = 3
 export const SET_ITEM_MAX = 5
 
-export type SetItemRef = { productId: number; slug: string }
+/** colour is the Croatian colour name of the case. Empty or missing for a case without colours. */
+export type SetItemRef = { productId: number; slug: string; colour?: string }
 
 export type PricedPart = {
   priceCents: number

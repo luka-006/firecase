@@ -1,11 +1,20 @@
 import type { OrderComponent, OrderItem, Product } from './types'
 import type { SetItemRef } from './setovi'
-import { isSoldOut, type Stocked } from './stock'
+import { isOptionSoldOut, isSoldOut, type Stocked } from './stock'
+import { pickedVariantIndex, setRefColourMissing } from './manual-set'
 import { resolveSupplierLine, type SupplierLine } from './supplier-order'
 
 /** A set cannot be bought when one of its cases is gone. */
 export function setPartsBlocked(parts: Stocked[]) {
   return parts.some((part) => isSoldOut(part))
+}
+
+/** One set item: blocked when the case is gone, its picked colour no longer exists, or that colour is sold out. */
+export function setRefBlocked(ref: { colour?: string }, part: Stocked | null | undefined) {
+  if (!part || isSoldOut(part)) return true
+  if (setRefColourMissing(part.variants, ref)) return !!ref.colour
+  const vi = pickedVariantIndex(part.variants, ref)
+  return vi >= 0 && isOptionSoldOut(part, vi)
 }
 
 export type SupplierViewLine = SupplierLine & { cost: number | null }
@@ -55,14 +64,15 @@ export function componentSnapshots(
   const components: OrderComponent[] = []
   for (const ref of refs) {
     const product = products.find((row) => row.id === ref.productId)
-    if (!product || isSoldOut(product)) return { ok: false }
-    const only = product.variants.length === 1 ? product.variants[0] : undefined
+    if (!product || setRefBlocked(ref, product)) return { ok: false }
+    const vi = pickedVariantIndex(product.variants, ref)
+    const only = vi >= 0 ? product.variants[vi] : undefined
     components.push({
       productId: product.id,
       slug: product.slug,
       name: locale === 'en' && product.nameEn ? product.nameEn : product.nameHr,
       qty: 1,
-      image: product.images[0],
+      image: only?.image || product.images[0],
       unitCents: product.priceCents,
       supplierUrl: product.supplierUrl || '',
       supplierOption: only?.sup ?? '',
@@ -70,7 +80,7 @@ export function componentSnapshots(
       supplierNote: only?.supplierNote ?? '',
       costCents: product.costCents ?? null,
       variant: only ? (locale === 'en' && only.en ? only.en : only.hr) : '',
-      variantIndex: only ? 0 : undefined,
+      variantIndex: only ? vi : undefined,
     })
   }
   return { ok: true, components }
