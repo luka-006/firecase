@@ -44,11 +44,12 @@ function asRefs(value: unknown): SetItemRef[] {
   if (!Array.isArray(value)) return []
   return value.flatMap((item) => {
     if (!item || typeof item !== 'object') return []
-    const row = item as { productId?: unknown; slug?: unknown }
+    const row = item as { productId?: unknown; slug?: unknown; colour?: unknown }
     const productId = Number(row.productId)
     const slug = typeof row.slug === 'string' ? row.slug : ''
     if (!Number.isInteger(productId) || productId <= 0 || !slug) return []
-    return [{ productId, slug }]
+    const colour = typeof row.colour === 'string' ? row.colour.trim() : ''
+    return [colour ? { productId, slug, colour } : { productId, slug }]
   })
 }
 

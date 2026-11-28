@@ -7,6 +7,9 @@ import { money } from '@/lib/money'
 import { getProductsByIdsAll } from '@/lib/products'
 import { quoteSet, SET_ADMIN_HREF, SET_ENTITY_ONE } from '@/lib/setovi'
 import { ProductForm } from '@/components/admin/ProductForm'
+import { SetComposer } from '@/components/admin/SetComposer'
+import { composerCases } from '@/lib/composer-cases'
+import { pickedVariantIndex, setRefColourMissing } from '@/lib/manual-set'
 import { deleteProduct } from '../../actions'
 import type { Product } from '@/lib/types'
 import { DbError } from '@/components/admin/DbError'
@@ -31,6 +34,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
   if (p?.kind === 'set' && p.setItems?.length) {
     included = await getProductsByIdsAll(p.setItems.map((item) => item.productId))
   }
+  const cases = p?.kind === 'set' ? await composerCases() : null
   const setQuote = p?.kind === 'set'
     ? quoteSet(p.priceCents, (p.setItems ?? []).map((ref) => {
       const item = included.find((row) => row.id === ref.productId)
@@ -66,7 +70,11 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
               const item = included.find((row) => row.id === ref.productId)
               return (
                 <li key={`${ref.productId}-${index}`} className="flex justify-between gap-3 py-2">
-                  <span>{item ? item.nameHr : ref.slug}</span>
+                  <span>
+                    {item ? item.nameHr : ref.slug}
+                    {item && pickedVariantIndex(item.variants, ref) >= 0 && <span className="text-mute"> · {item.variants[pickedVariantIndex(item.variants, ref)].hr}</span>}
+                    {item && setRefColourMissing(item.variants, ref) && <span className="ml-2 text-xs text-flame">{ref.colour ? `boja „${ref.colour}” više ne postoji` : 'boja nije odabrana'}</span>}
+                  </span>
                   <span className="font-mono">{item ? money(item.priceCents) : '—'}</span>
                 </li>
               )
@@ -75,6 +83,20 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
           <p className="text-xs text-mute">Stara cijena je prethodna cijena seta. Kad je upisana, na stranici se pokazuje najniža cijena u zadnjih 30 dana. „Zasebno” se računa iz trenutnih cijena uključenih futrola.</p>
           {p.setProposalId ? <p><Link href={`${SET_ADMIN_HREF}/${p.setProposalId}`} className="link">Prijedlog #{p.setProposalId}</Link></p> : null}
         </section>
+      )}
+      {p?.kind === 'set' && cases && (
+        <details className="card p-5">
+          <summary className="cursor-pointer font-medium">Uredi sadržaj seta</summary>
+          <div className="mt-4">
+            <SetComposer
+              mode="edit"
+              cases={cases}
+              setId={p.id}
+              priceCents={p.priceCents}
+              initial={(p.setItems ?? []).map((ref) => ({ productId: ref.productId, colour: ref.colour ?? '' }))}
+            />
+          </div>
+        </details>
       )}
       <ProductForm p={p} proposalId={proposalId} initial={initial} />
       {p && (

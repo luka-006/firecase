@@ -19,6 +19,7 @@ import { SET_ADMIN_HREF } from '@/lib/setovi'
 import { isProposalListBucket, type ProposalListBucket } from '@/lib/proposal-bucket'
 import type { Invoice, Order, ProposalStatus } from '@/lib/types'
 import { keepVariantImages, variantsFromAdminForm } from '@/lib/variants'
+import { buildManualSet, parsePicks, type SetCase } from '@/lib/manual-set'
 
 type State = { error?: string; ok?: string } | null
 const str = (f: FormData, k: string, max = 5000) => String(f.get(k) ?? '').trim().slice(0, max)
@@ -312,6 +313,82 @@ export async function publishAcceptedSetNow(f: FormData) {
   if (row) refresh()
   revalidateSetProposal(proposalId)
   redirect(proposalId ? `${SET_ADMIN_HREF}/${proposalId}` : SET_ADMIN_HREF)
+}
+
+async function casesForPicks(raw: string) {
+  const picks = parsePicks(raw)
+  if (!picks) return { ok: false as const, error: 'Neispravan popis futrola.' }
+  const ids = [...new Set(picks.map((pick) => pick.productId))]
+  const cases = ids.length
+    ? await sql<SetCase[]>`select id, slug, name_hr, kind, fits, price_cents, cost_cents, images, eu_responsible, variants from products where id in ${sql(ids)}`
+    : []
+  return buildManualSet(picks, [...cases])
+}
+
+/** A set put together by hand in admin. Hidden unless "Objavi odmah" is ticked. */
+export async function createManualSet(_: State, f: FormData): Promise<State> {
+  await requireAdmin()
+  const nameHr = str(f, 'nameHr', 200)
+  const price = cents(str(f, 'price'))
+  if (!nameHr) return { error: 'Upišite naziv seta.' }
+  if (price === null || price <= 0) return { error: 'Upišite cijenu seta veću od 0 €.' }
+  const compare = str(f, 'compare') ? cents(str(f, 'compare')) : null
+  if (compare !== null && compare <= price) return { error: 'Stara cijena mora biti veća od cijene seta (ili ostavite prazno).' }
+  const built = await casesForPicks(String(f.get('picks') ?? ''))
+  if (!built.ok) return { error: built.error }
+  const set = built.set
+  const shortHr = str(f, 'shortHr', 1000)
+  const slug = await slugFromCroatianName(nameHr, null)
+  if (!slug) return { error: 'Neispravan naziv za URL.' }
+  let id: number
+  try {
+    const [row] = await sql<{ id: number }[]>`
+      insert into products ${sql({
+        slug,
+        nameHr, nameEn: '',
+        shortHr, shortEn: '',
+        descHr: [shortHr, set.descHr, set.sizeMix ? `Veličine: ${set.sizeMix}` : ''].filter(Boolean).join('\n\n'),
+        descEn: '',
+        priceCents: price, compareCents: compare,
+        images: sql.json(set.images), variants: sql.json([]),
+        stock: null,
+        active: f.get('active') === 'on', featured: false, sort: 0,
+        sku: '', materialHr: '', materialEn: '',
+        manufacturer: '', euResponsible: set.euResponsible,
+        safetyHr: '', safetyEn: '',
+        supplierUrl: '', costCents: set.costCents,
+        kind: 'set',
+        setItems: sql.json(set.items as never),
+        freeShipping: f.get('freeShipping') === 'on',
+        sizeMix: set.sizeMix,
+      })} returning id`
+    id = row.id
+    await sql`insert into price_history (product_id, price_cents) values (${id}, ${price})`
+  } catch (e) {
+    if ((e as { code?: string }).code === '23505') return { error: 'Set s tim URL-om već postoji. Promijenite naziv.' }
+    return { error: `Baza: ${(e as Error).message}` }
+  }
+  refresh()
+  revalidatePath(SET_ADMIN_HREF)
+  redirect(`/admin/products/${id}?saved=1`)
+}
+
+/** Changes only which cases (and colours) are in a set, plus its size line and cost. Name, price, text and photos stay. */
+export async function saveSetContents(_: State, f: FormData): Promise<State> {
+  await requireAdmin()
+  const id = Number(f.get('id'))
+  const [cur] = await sql<{ kind: string }[]>`select kind from products where id = ${id || 0}`
+  if (!cur || cur.kind !== 'set') return { error: 'Set ne postoji.' }
+  const built = await casesForPicks(String(f.get('picks') ?? ''))
+  if (!built.ok) return { error: built.error }
+  const set = built.set
+  await sql`
+    update products
+    set set_items = ${sql.json(set.items as never)}, size_mix = ${set.sizeMix}, cost_cents = ${set.costCents}, updated_at = now()
+    where id = ${id} and kind = 'set'`
+  refresh()
+  revalidatePath(`/admin/products/${id}`)
+  return { ok: 'Sadržaj seta je spremljen.' }
 }
 
 export async function rejectProposal(_: State, f: FormData): Promise<State> {

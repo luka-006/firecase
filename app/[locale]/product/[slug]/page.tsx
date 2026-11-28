@@ -8,7 +8,8 @@ import { ProductReviews } from '@/components/ProductReviews'
 import { Stars, formatRating } from '@/components/Stars'
 import { ChevronIcon } from '@/components/icons'
 import { canonicalSlugForAlias, getActiveProducts, getProductBySlug, getProductsByIdsAll } from '@/lib/products'
-import { setPartsBlocked } from '@/lib/set-order'
+import { setRefBlocked } from '@/lib/set-order'
+import { pickedVariantIndex } from '@/lib/manual-set'
 import { quoteSet } from '@/lib/setovi'
 import { getProductReviewBundle } from '@/lib/reviews'
 import { ProductCard } from '@/components/ProductCard'
@@ -82,7 +83,7 @@ export default async function ProductPage({ params }: Props) {
       ? { priceCents: item.priceCents, costCents: item.costCents ?? null }
       : { priceCents: 0, costCents: null, missing: true }))
     : null
-  const setBlocked = p.kind === 'set' && (included.some((item) => !item) || setPartsBlocked(included.filter((item): item is NonNullable<typeof item> => !!item)))
+  const setBlocked = p.kind === 'set' && setRefs.some((ref, index) => setRefBlocked(ref, included[index]))
   const reviewBundle = await getProductReviewBundle(p.id)
   const d = t(locale)
   // Plain cases go to the cart on their own and can also go into "Napravi svoj set" (only into a set while SINGLE_CASES_FOR_SALE is off); sets and engraved cases keep their own button.
@@ -176,15 +177,19 @@ export default async function ProductPage({ params }: Props) {
                 {included.map((item, index) => {
                   const ref = setRefs[index]
                   const name = item ? loc(item, 'name', locale) : ref.slug
+                  const vi = item && ref.colour ? pickedVariantIndex(item.variants, ref) : -1
+                  const v = vi >= 0 ? item?.variants[vi] : undefined
+                  const colour = v ? (locale === 'en' && v.en ? v.en : v.hr) : ''
+                  const photo = v?.image || item?.images[0]
                   return (
                     <li key={`${ref.productId}-${index}`} className="flex items-center gap-3 py-3">
                       <span className="relative size-14 shrink-0 overflow-hidden bg-ink-3">
-                        {item?.images[0] && <Image src={item.images[0]} alt="" fill sizes="56px" className="object-cover" />}
+                        {photo && <Image src={photo} alt="" fill sizes="56px" className="object-cover" />}
                       </span>
                       {item?.active ? (
-                        <Link href={href(locale, 'product', item.slug)} className="min-w-0 flex-1 text-sm hover:text-flame">{name}</Link>
+                        <Link href={href(locale, 'product', item.slug)} className="min-w-0 flex-1 text-sm hover:text-flame">{name}{colour && <span className="text-mute"> · {colour}</span>}</Link>
                       ) : (
-                        <span className="min-w-0 flex-1 text-sm">{name}</span>
+                        <span className="min-w-0 flex-1 text-sm">{name}{colour && <span className="text-mute"> · {colour}</span>}</span>
                       )}
                       <span className="font-mono text-sm tabular-nums">{item ? money(item.priceCents, locale) : '—'}</span>
                     </li>

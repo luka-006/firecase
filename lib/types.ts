@@ -82,7 +82,7 @@ export type Product = {
   kind?: 'product' | 'set'
   /** Case can be engraved. Independent of the display name. */
   engrave?: boolean
-  setItems?: { productId: number; slug: string }[]
+  setItems?: { productId: number; slug: string; colour?: string }[]
   freeShipping?: boolean
   sizeMix?: string
   setProposalId?: number | null

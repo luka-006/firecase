@@ -91,3 +91,39 @@ test('supplier lines for a set are the included cases', () => {
   assert.equal(lines[2]?.name, 'Solo')
   assert.equal(lines[2]?.url, 'https://example.com/solo')
 })
+
+test('a set item with a colour orders that colour', () => {
+  const tiger = product({
+    id: 11, slug: 'tiger', nameHr: 'Tiger',
+    variants: [
+      { hr: 'Crna', en: 'Black', sup: 'black' },
+      { hr: 'Zlatna', en: 'Gold', sup: 'gold', image: '/tiger-gold.jpg' },
+    ],
+  })
+  const snap = componentSnapshots([{ productId: 11, slug: 'tiger', colour: 'Zlatna' }], [tiger], 'hr')
+  assert.equal(snap.ok, true)
+  if (!snap.ok) return
+  assert.equal(snap.components[0].variant, 'Zlatna')
+  assert.equal(snap.components[0].variantIndex, 1)
+  assert.equal(snap.components[0].supplierOption, 'gold')
+  assert.equal(snap.components[0].image, '/tiger-gold.jpg')
+})
+
+test('a set whose picked colour is gone or sold out cannot be ordered', () => {
+  const tiger = product({
+    id: 11, slug: 'tiger',
+    variants: [{ hr: 'Crna', en: 'Black' }, { hr: 'Zlatna', en: 'Gold', stock: 0 }],
+  })
+  assert.equal(componentSnapshots([{ productId: 11, slug: 'tiger', colour: 'Plava' }], [tiger], 'hr').ok, false)
+  assert.equal(componentSnapshots([{ productId: 11, slug: 'tiger', colour: 'Zlatna' }], [tiger], 'hr').ok, false)
+  assert.equal(componentSnapshots([{ productId: 11, slug: 'tiger', colour: 'Crna' }], [tiger], 'hr').ok, true)
+})
+
+test('an older set item without a colour still orders as before', () => {
+  const tiger = product({ id: 11, slug: 'tiger', variants: [{ hr: 'Crna', en: 'Black' }, { hr: 'Zlatna', en: 'Gold' }] })
+  const snap = componentSnapshots([{ productId: 11, slug: 'tiger' }], [tiger], 'hr')
+  assert.equal(snap.ok, true)
+  if (!snap.ok) return
+  assert.equal(snap.components[0].variant, '')
+  assert.equal(snap.components[0].variantIndex, undefined)
+})
