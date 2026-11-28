@@ -16,13 +16,18 @@ type ListRow = {
   compareCents: number | null
   supplierUrl: string
   setItems: { productId: number; slug: string }[] | null
+  costCents: number | null
+  euResponsible: string
+  manufacturer: string
+  variants: { hr: string; en: string; sup?: string; supplierSku?: string; supplierNote?: string }[] | null
 }
 
-/** Staff can read every product with its visibility, supplier link and the cases inside a set. */
+/** Staff can read every product with its visibility, supplier link and colour options, cost, safety contacts and the cases inside a set. */
 export async function GET(req: Request) {
   if (!staffApiAuthorized(req)) return Response.json({ error: 'Unauthorized' }, { status: 401 })
   const rows = await sql<ListRow[]>`
-    select slug, name_hr, kind, active, engrave, price_cents, compare_cents, supplier_url, set_items
+    select slug, name_hr, kind, active, engrave, price_cents, compare_cents, supplier_url, set_items,
+      cost_cents, eu_responsible, manufacturer, variants
     from products order by kind, slug`
   return Response.json({
     products: rows.map((r) => ({
@@ -35,6 +40,10 @@ export async function GET(req: Request) {
       compareCents: r.compareCents,
       supplierUrl: r.supplierUrl,
       setItems: (r.setItems ?? []).map((item) => item.slug),
+      costCents: r.costCents,
+      euResponsible: r.euResponsible,
+      manufacturer: r.manufacturer,
+      variants: (r.variants ?? []).map((v) => ({ hr: v.hr, en: v.en, sup: v.sup ?? '', supplierSku: v.supplierSku ?? '', supplierNote: v.supplierNote ?? '' })),
     })),
   })
 }
