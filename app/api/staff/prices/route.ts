@@ -40,6 +40,8 @@ export async function PATCH(req: Request) {
     if (!plan.ok) return plan
     for (const c of plan.changes) {
       await tx`update products set price_cents = ${c.to}, updated_at = now() where id = ${c.id}`
+      // Same as the admin form: every price change goes into the history the 30-day lowest price is read from.
+      if (c.from !== c.to) await tx`insert into price_history (product_id, price_cents) values (${c.id}, ${c.to})`
     }
     return plan
   })

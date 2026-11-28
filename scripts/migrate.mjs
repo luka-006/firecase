@@ -164,6 +164,21 @@ try {
     console.log('[migrate] Dodani primjeri proizvoda.')
   }
   await rewriteProductCopy()
+  // Price changes made through the staff API before 28 Nov 2026 did not write price_history, so the
+  // 30-day lowest price was read from stale rows. Add the missing row once, dated when the price changed.
+  const staffPriceChanges = {
+    '2026-11-26T13:10:16Z': ['tiger', 'cowboy', 'lattice', 'sorbet', 'strider', 'ornament', 'arabeska', 'matte', 'filigran', 'tendril', 'saddler', 'ortess', 'set-trio-j5', 'set-penta'],
+    '2026-11-28T10:51:20Z': ['aurora'],
+  }
+  for (const [at, slugs] of Object.entries(staffPriceChanges)) {
+    const added = await sql`
+      insert into price_history (product_id, price_cents, changed_at)
+      select p.id, p.price_cents, ${at}::timestamptz from products p
+      where p.slug in ${sql(slugs)}
+        and p.price_cents is distinct from (select h.price_cents from price_history h where h.product_id = p.id order by h.changed_at desc, h.id desc limit 1)
+      returning id`
+    if (added.length) console.log(`[migrate] Price history filled for ${added.length} products changed at ${at}.`)
+  }
   const mjcm = 'MJCM SARL, 78 avenue des Champs-Elysees, Bureau 326, 75008 Paris, France, mjcm190928@gmail.com, tel 0767213611'
   const mjcmProducts = await sql`
     update products set eu_responsible = ${mjcm}
