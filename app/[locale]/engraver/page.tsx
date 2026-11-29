@@ -3,9 +3,11 @@ import { ShopCatalogue } from '@/components/ShopCatalogue'
 import { EngraverShop, type EngraverCase } from '@/components/EngraverShop'
 import { catalogueEngravers } from '@/lib/engrave'
 import { getActiveProducts } from '@/lib/products'
-import { href, type Locale } from '@/lib/routes'
+import { href, type Locale, pageLocale } from '@/lib/routes'
 import { listingMeta } from '@/lib/seo'
 import { money } from '@/lib/money'
+import { marketCents, marketFor } from '@/lib/market'
+import { getSettings } from '@/lib/settings'
 import { isSoldOut, withLowStockFirst } from '@/lib/stock'
 import { publicVariants } from '@/lib/variants'
 import { loc } from '@/lib/types'
@@ -13,8 +15,8 @@ import { loc } from '@/lib/types'
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ sort?: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params
-  const l = locale as Locale
+  const locale = pageLocale((await params).locale)
+  const l = pageLocale(locale)
   // An empty tab is a thin page: keep it out of Google until at least one case has Gravura on.
   const empty = catalogueEngravers(await getActiveProducts()).length === 0
   return {
@@ -25,13 +27,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function EngraverPage({ params, searchParams }: Props) {
-  const locale = (await params).locale as Locale
+  const segment = (await params).locale
+  const locale = pageLocale(segment)
   const { sort } = await searchParams
   const products = catalogueEngravers(await getActiveProducts())
+  const m = marketFor(segment, await getSettings())
   const cases: EngraverCase[] = withLowStockFirst(products).map((p) => ({
     slug: p.slug,
     name: loc(p, 'name', locale),
-    price: money(p.priceCents, locale),
+    price: money(marketCents(p.priceCents, m), locale, m.currency),
     thumb: p.images[0] ?? '',
     href: href(locale, 'product', p.slug),
     buy: { id: p.id, slug: p.slug, nameHr: p.nameHr, nameEn: p.nameEn, image: p.images[0] ?? '', priceCents: p.priceCents, variants: publicVariants(p.variants), stock: isSoldOut(p) ? 0 : p.stock, freeShipping: p.freeShipping, engrave: true },

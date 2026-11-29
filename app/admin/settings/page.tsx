@@ -25,6 +25,20 @@ export default async function SettingsPage() {
           </div>
         </details>
         <details className="card group/s">
+          <summary className="flex items-center justify-between px-5 py-4 font-medium">SAD (cijene u dolarima)<span className="font-mono text-mute transition group-open/s:rotate-45">+</span></summary>
+          <div className="space-y-4 border-t border-line p-5">
+            <p className="text-sm text-mute">Kad je uključeno, posjetitelji iz SAD-a na /en vide cijene u dolarima i mogu naručiti samo na američku adresu. Cijena u $ = cijena u € × tečaj, zaokruženo na sljedećih ,99 (7,99 € × 1,10 = $8.99). Svi ostali vide shop kao do sada.</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="flex items-center gap-3 text-sm sm:col-span-2"><input type="checkbox" name="shipUs" defaultChecked={s.shipUs} className="size-4 accent-[#d08a2e]" /> Prodaja u SAD uključena</label>
+              <Field label="Tečaj: dolara za 1 €" name="usdRate" defaultValue={String(s.usdRate).replace('.', ',')} inputMode="decimal" />
+              <Field label="Rok dostave (SAD, EN)" name="deliveryUs" defaultValue={s.deliveryUs} />
+              <Field label="Cijena dostave SAD ($)" name="usShipping" defaultValue={eur(s.usShippingCents)} inputMode="decimal" />
+              <Field label="Besplatna dostava od ($)" name="usThreshold" defaultValue={eur(s.usFreeThresholdCents)} inputMode="decimal" />
+            </div>
+            <p className="text-xs text-mute">Meta Pixel: env <code className="text-flame-2">META_PIXEL_ID</code> i <code className="text-flame-2">META_CAPI_TOKEN</code> na Vercelu. Pixel radi samo u američkom shopu i samo kad posjetitelj prihvati kolačiće.</p>
+          </div>
+        </details>
+        <details className="card group/s">
           <summary className="flex items-center justify-between px-5 py-4 font-medium">Prijedlozi (staff)<span className="font-mono text-mute transition group-open/s:rotate-45">+</span></summary>
           <div className="border-t border-line p-5 text-sm">
             <label className="flex items-center gap-3">

@@ -6,7 +6,7 @@ import { deleteAccount, logout, saveProfile } from '@/app/actions'
 import { getUser } from '@/lib/auth'
 import { sql } from '@/lib/db'
 import { money, formatDateTime } from '@/lib/money'
-import { href, type Locale } from '@/lib/routes'
+import { href, type Locale, pageLocale } from '@/lib/routes'
 import { t } from '@/lib/dict'
 import type { Order } from '@/lib/types'
 import { PageHead } from '@/components/PageHead'
@@ -14,7 +14,7 @@ import { PageHead } from '@/components/PageHead'
 export const metadata: Metadata = { title: 'Moj račun · Account', robots: { index: false } }
 
 export default async function Account({ params }: { params: Promise<{ locale: string }> }) {
-  const locale = (await params).locale as Locale
+  const locale = pageLocale((await params).locale)
   const user = await getUser()
   if (!user) redirect(href(locale, 'login'))
   const d = t(locale)
@@ -45,7 +45,7 @@ export default async function Account({ params }: { params: Promise<{ locale: st
                 <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
                   <Link href={href(locale, 'order', o.publicId)} className="hover:text-flame-2">#{o.orderNumber} · {formatDateTime(o.createdAt, locale)}</Link>
                   <span className="text-mute">{d.status[o.status]}</span>
-                  <span className="tabular-nums">{money(o.totalCents, locale)}</span>
+                  <span className="tabular-nums">{money(o.totalCents, locale, o.currency)}</span>
                   {o.invoiceId && <a href={`/api/invoice/${o.invoiceId}?t=${o.publicId}`} className="link text-xs">PDF</a>}
                 </li>
               ))}

@@ -7,7 +7,7 @@ import { Stars, formatRating } from '@/components/Stars'
 import { readReviewToken } from '@/lib/auth'
 import { sql } from '@/lib/db'
 import { t } from '@/lib/dict'
-import { href, isLocale, type Locale } from '@/lib/routes'
+import { href, isPageSegment, pageLocale, type Locale } from '@/lib/routes'
 import { defaultDisplayName, reviewTargets } from '@/lib/review-util'
 import { getOrderReviews } from '@/lib/reviews'
 import type { Order } from '@/lib/types'
@@ -17,15 +17,15 @@ export const dynamic = 'force-dynamic'
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ t?: string; sent?: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params
+  const locale = pageLocale((await params).locale)
   const l: Locale = locale === 'en' ? 'en' : 'hr'
   return { title: t(l).reviewPageTitle, robots: { index: false, follow: false } }
 }
 
 export default async function ReviewPage({ params, searchParams }: Props) {
   const { locale: raw } = await params
-  if (!isLocale(raw)) notFound()
-  const locale: Locale = raw
+  if (!isPageSegment(raw)) notFound()
+  const locale: Locale = pageLocale(raw)
   const d = t(locale)
   const sp = await searchParams
   const token = sp.t ?? ''

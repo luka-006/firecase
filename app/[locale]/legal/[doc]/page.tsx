@@ -6,22 +6,23 @@ import { LegalToc } from '@/components/LegalToc'
 import { t } from '@/lib/dict'
 import { LEGAL, LEGAL_DOCS, type LegalDoc } from '@/lib/legal'
 import { getSettings } from '@/lib/settings'
-import { href, LOCALES, type Locale, type RouteKey } from '@/lib/routes'
+import { href, PAGE_SEGMENTS, type Locale, type RouteKey, pageLocale } from '@/lib/routes'
 import { contactMetaDescription } from '@/lib/seo'
 
 export const revalidate = 300
 export function generateStaticParams() {
-  return LOCALES.flatMap((locale) => LEGAL_DOCS.map((doc) => ({ locale, doc })))
+  return PAGE_SEGMENTS.flatMap((locale) => LEGAL_DOCS.map((doc) => ({ locale, doc })))
 }
 
 type Props = { params: Promise<{ locale: string; doc: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale, doc } = await params
-  const d = LEGAL[locale as Locale]?.[doc as LegalDoc]
+  const { locale: segment, doc } = await params
+  const locale = pageLocale(segment)
+  const d = LEGAL[pageLocale(locale)]?.[doc as LegalDoc]
   if (!d) return {}
   const key = doc as RouteKey
-  const l = locale as Locale
+  const l = pageLocale(locale)
   return {
     title: d.title,
     description: doc === 'contact' ? contactMetaDescription(l) : undefined,
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function LegalPage({ params }: Props) {
   const { locale: l, doc } = await params
-  const locale = l as Locale
+  const locale = pageLocale(l)
   const d = LEGAL[locale]?.[doc as LegalDoc]
   if (!d) notFound()
   const s = await getSettings()

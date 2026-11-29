@@ -6,7 +6,7 @@ import { EmailLayout, heading, muted } from './layout'
 
 export function RefundEmail({ order }: { order: Order }) {
   const d = t(order.locale)
-  const amount = money(order.totalCents, order.locale)
+  const amount = money(order.totalCents, order.locale, order.currency)
   return (
     <EmailLayout preview={d.mailRefundSubject(order.orderNumber)}>
       <Text style={heading}>{order.locale === 'en' ? 'Refund issued' : 'Povrat novca'}</Text>

@@ -13,6 +13,14 @@ export type Settings = {
   announcementHr: string
   announcementEn: string
   autoAcceptProposals: boolean
+  /** US shop: dollars on the English site for US visitors, delivery to the US only. Off until switched on in admin. */
+  shipUs: boolean
+  /** Dollars per euro for shop prices; each price is rounded up to the next .99. */
+  usdRate: number
+  /** US delivery in US cents, and the US subtotal (US cents) from which it is free. */
+  usShippingCents: number
+  usFreeThresholdCents: number
+  deliveryUs: string
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -25,6 +33,11 @@ export const DEFAULT_SETTINGS: Settings = {
   announcementHr: '',
   announcementEn: '',
   autoAcceptProposals: false,
+  shipUs: false,
+  usdRate: 1.1,
+  usShippingCents: 599,
+  usFreeThresholdCents: 3500,
+  deliveryUs: '7–14 days',
 }
 
 async function load(): Promise<Settings> {
@@ -46,6 +59,7 @@ export async function saveSettings(s: Settings) {
 
 export function shippingFor(subtotalCents: number, country: string, s: Settings) {
   if (country === 'HR') return hrShippingCents(subtotalCents, s.shippingCents, s.freeThresholdCents)
+  if (country === 'US') return hrShippingCents(subtotalCents, s.usShippingCents, s.usFreeThresholdCents)
   return s.euShippingCents
 }
 

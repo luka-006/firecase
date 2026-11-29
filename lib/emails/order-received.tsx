@@ -22,6 +22,7 @@ export function OrderReceivedEmail({
       <Text style={heading}>{subject}</Text>
       <OrderItemsTable
         items={order.items}
+        currency={order.currency}
         shippingCents={order.shippingCents}
         discountCents={order.discountCents || 0}
         upsellDiscountCents={order.upsellDiscountCents || 0}
@@ -37,11 +38,11 @@ export function OrderReceivedEmail({
           <br />
           {order.address}
           <br />
-          {order.postal} {order.city}, {order.country}
+          {order.postal} {order.city}{order.region ? `, ${order.region}` : ''}, {order.country}
         </Text>
       </Section>
       {deliveryEstimate ? <Text style={{ ...muted, marginTop: 16 }}>{d.mailDeliveryEstimate(deliveryEstimate)}</Text> : null}
-      <Text style={{ ...muted, marginTop: 8 }}>{d.freeOver(euros(FREE_SHIPPING_THRESHOLD_CENTS, l))}</Text>
+      {order.currency === 'usd' ? null : <Text style={{ ...muted, marginTop: 8 }}>{d.freeOver(euros(FREE_SHIPPING_THRESHOLD_CENTS, l))}</Text>}
       <Text style={{ color: '#e8e4df', margin: '20px 0 0' }}>{d.mailOrderThanks}</Text>
     </EmailLayout>
   )

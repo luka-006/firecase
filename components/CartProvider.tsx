@@ -2,6 +2,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { CART_STORAGE_KEY, UPSELL_SEEN_KEY, discountCentsFor } from '@/lib/commerce'
 import { builtSetKey } from '@/lib/set-builder'
+import { EU_MARKET, formatCents, marketCents, type Market } from '@/lib/market'
+import { pixelTrack } from '@/lib/meta-pixel'
 
 /** One case inside a set the customer built. Display fields only; checkout reprices from the database. */
 export type SetPartLine = {
@@ -49,8 +51,10 @@ type Ctx = {
   clear: () => void
   upsell: boolean
   discount: number
+  /** Delivery price and free-delivery amount, already in the market's currency. */
   shipping: { shippingCents: number; freeThresholdCents: number }
   ready: boolean
+  market: Market
 }
 
 const CartCtx = createContext<Ctx | null>(null)
@@ -69,7 +73,7 @@ export function releaseCartHydrate() {
   blockHydrate = false
 }
 
-export function CartProvider({ children, shipping }: { children: React.ReactNode; shipping: Ctx['shipping'] }) {
+export function CartProvider({ children, shipping, market = EU_MARKET }: { children: React.ReactNode; shipping: Ctx['shipping']; market?: Market }) {
   const [items, setItems] = useState<CartItem[]>([])
   const [upsell, setUpsell] = useState(false)
   const [open, setOpen] = useState(false)
@@ -117,7 +121,13 @@ export function CartProvider({ children, shipping }: { children: React.ReactNode
     })
     if (opts?.upsell) setUpsell(true)
     if (!opts?.silent) setOpen(true)
-  }, [])
+    pixelTrack('AddToCart', {
+      content_ids: [item.id ? String(item.id) : 'built-set'],
+      content_type: 'product',
+      value: (marketCents(item.priceCents, market) * qty) / 100,
+      currency: market.currency.toUpperCase(),
+    })
+  }, [market])
 
   const setQty = useCallback((key: string, qty: number) => {
     setItems((prev) => (qty <= 0 ? prev.filter((i) => i.key !== key) : prev.map((i) => (i.key === key ? { ...i, qty: Math.min(99, qty) } : i))))
@@ -131,10 +141,11 @@ export function CartProvider({ children, shipping }: { children: React.ReactNode
 
   const value = useMemo(() => {
     const count = items.reduce((a, i) => a + i.qty, 0)
-    const subtotal = items.reduce((a, i) => a + i.qty * i.priceCents, 0)
+    // Cart lines keep euro prices; totals are in the market's currency, line by line, like checkout.
+    const subtotal = items.reduce((a, i) => a + i.qty * marketCents(i.priceCents, market), 0)
     const discount = discountCentsFor(subtotal, count, upsell)
-    return { items, count, subtotal, open, setOpen, add, setQty, remove, clear, shipping, ready, upsell, discount }
-  }, [items, open, add, setQty, remove, clear, shipping, ready, upsell])
+    return { items, count, subtotal, open, setOpen, add, setQty, remove, clear, shipping, ready, upsell, discount, market }
+  }, [items, open, add, setQty, remove, clear, shipping, ready, upsell, market])
 
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>
 }
@@ -143,4 +154,20 @@ export function useCart() {
   const c = useContext(CartCtx)
   if (!c) throw new Error('useCart outside CartProvider')
   return c
+}
+
+/**
+ * Prices for the shop the visitor is in. `price` turns a stored euro price into the market's
+ * currency; `fmt` formats an amount that is already in it. Works outside the cart too.
+ */
+export function useMarket() {
+  const c = useContext(CartCtx)
+  const market = c?.market ?? EU_MARKET
+  return useMemo(() => ({
+    market,
+    price: (eurCents: number) => marketCents(eurCents, market),
+    fmt: (cents: number, locale: string) => formatCents(cents, locale, market.currency),
+    /** Stored euro price, converted and formatted in one go. */
+    show: (eurCents: number, locale: string) => formatCents(marketCents(eurCents, market), locale, market.currency),
+  }), [market])
 }

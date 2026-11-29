@@ -53,7 +53,12 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
   const sizeNotes = o.items.filter((item) => item.sizeMix)
   const stage = orderStage(o)
   const paid = ['paid', 'shipped', 'delivered'].includes(o.status)
-  const fee = Math.round(o.totalCents * 0.015) + 25
+  // Order amounts are in the order's currency; fee, cost and profit are in euros.
+  const usd = o.currency === 'usd'
+  const cur = (cents: number) => money(cents, 'hr', o.currency)
+  const revenueEur = usd && o.usdRate ? Math.round(o.totalCents / o.usdRate) : o.totalCents
+  // Stripe estimate: EEA cards 1.5% + 0.25 €; a US card in dollars about 3.25% + 2% conversion + 0.25 €.
+  const fee = Math.round(revenueEur * (usd ? 0.0525 : 0.015)) + 25
   const costKnown = lines.every((l) => l.cost !== null)
   const cost = lines.reduce((a, l) => a + (l.cost ?? 0) * l.qty, 0)
 
@@ -109,7 +114,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
                 <li key={idx} className="py-2.5">
                   <div className="flex justify-between gap-4">
                     <span>{i.name}{i.variant && <span className="text-mute"> ({i.variant})</span>} × {i.qty}</span>
-                    <span className="font-mono tabular-nums">{money(i.unitCents * i.qty)}</span>
+                    <span className="font-mono tabular-nums">{cur(i.unitCents * i.qty)}</span>
                   </div>
                   {i.components?.length ? (
                     <ul className="mt-1 space-y-0.5 text-xs text-mute">
@@ -122,17 +127,17 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
                   {i.engraving ? <p className="mt-1 text-xs text-mute">Gravura: {i.engraving}{i.engravingFont ? `, ${engraveFontLabel(i.engravingFont) || `Font ${i.engravingFont}`}` : ''}</p> : null}
                 </li>
               ))}
-              {(o.upsellDiscountCents || 0) > 0 && <li className="flex justify-between py-2.5 text-mute"><span>Popust 10%</span><span className="font-mono">{money(-(o.upsellDiscountCents || 0))}</span></li>}
-              {(o.promoDiscountCents || 0) > 0 && <li className="flex justify-between py-2.5 text-mute"><span>Popust 5%{o.promoCode ? ` (${o.promoCode})` : ''}</span><span className="font-mono">{money(-(o.promoDiscountCents || 0))}</span></li>}
-              {!(o.upsellDiscountCents || o.promoDiscountCents) && o.discountCents > 0 && <li className="flex justify-between py-2.5 text-mute"><span>Popust</span><span className="font-mono">{money(-o.discountCents)}</span></li>}
-              <li className="flex justify-between py-2.5 text-mute"><span>Dostava</span><span className="font-mono">{money(o.shippingCents)}</span></li>
-              <li className="flex justify-between py-2.5 font-medium"><span>Kupac platio</span><span className="font-mono">{money(o.totalCents)}</span></li>
+              {(o.upsellDiscountCents || 0) > 0 && <li className="flex justify-between py-2.5 text-mute"><span>Popust 10%</span><span className="font-mono">{cur(-(o.upsellDiscountCents || 0))}</span></li>}
+              {(o.promoDiscountCents || 0) > 0 && <li className="flex justify-between py-2.5 text-mute"><span>Popust 5%{o.promoCode ? ` (${o.promoCode})` : ''}</span><span className="font-mono">{cur(-(o.promoDiscountCents || 0))}</span></li>}
+              {!(o.upsellDiscountCents || o.promoDiscountCents) && o.discountCents > 0 && <li className="flex justify-between py-2.5 text-mute"><span>Popust</span><span className="font-mono">{cur(-o.discountCents)}</span></li>}
+              <li className="flex justify-between py-2.5 text-mute"><span>Dostava</span><span className="font-mono">{cur(o.shippingCents)}</span></li>
+              <li className="flex justify-between py-2.5 font-medium"><span>Kupac platio</span><span className="font-mono">{cur(o.totalCents)}{usd ? <span className="text-mute"> ≈ {money(revenueEur)}</span> : null}</span></li>
             </ul>
             {paid && (
               <div className="mt-4 space-y-1 border-t border-line pt-4 text-sm">
-                <div className="flex justify-between text-mute"><span>Stripe naknada (procjena 1,5% + 0,25 €)</span><span className="font-mono">−{money(fee)}</span></div>
+                <div className="flex justify-between text-mute"><span>Stripe naknada (procjena {usd ? '5,25% + 0,25 €, US kartica' : '1,5% + 0,25 €'})</span><span className="font-mono">−{money(fee)}</span></div>
                 <div className="flex justify-between text-mute"><span>Nabava</span><span className="font-mono">{costKnown ? `−${money(cost)}` : 'nepoznato'}</span></div>
-                <div className="flex justify-between font-medium"><span>Zarada (procjena)</span><span className="font-mono text-flame-2">{costKnown ? money(o.totalCents - fee - cost) : '—'}</span></div>
+                <div className="flex justify-between font-medium"><span>Zarada (procjena)</span><span className="font-mono text-flame-2">{costKnown ? money(revenueEur - fee - cost) : '—'}</span></div>
                 {!costKnown && <p className="text-xs text-mute">Upiši nabavnu cijenu u proizvod da bi se zarada izračunala.</p>}
               </div>
             )}
@@ -150,7 +155,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
                 {invoices.map((inv) => (
                   <li key={inv.id} className="flex flex-wrap items-center gap-3">
                     <a href={`/api/invoice/${inv.id}`} target="_blank" className="link">{inv.stornoOf ? 'Storno ' : ''}{inv.number}</a>
-                    <span className="font-mono tabular-nums">{money(inv.totalCents)}</span>
+                    <span className="font-mono tabular-nums">{money(inv.totalCents, 'hr', inv.data?.currency ?? 'eur')}</span>
                     <Status s={inv.fiscalStatus} fiscal />
                     {!inv.stornoOf && inv.fiscalStatus !== 'ok' && (
                       <form action={retryIssueInvoiceAction}><input type="hidden" name="id" value={inv.id} /><button className="btn-ghost btn-sm">Ponovno izdaj račun</button></form>
@@ -214,7 +219,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
           <section className="card p-5 text-sm">
             <h2 className="mb-3 font-medium">Kupac</h2>
             <p>{o.name}</p>
-            <p className="text-mute">{o.address}, {o.postal} {o.city}, {o.country}</p>
+            <p className="text-mute">{o.address}, {o.postal} {o.city}{o.region ? `, ${o.region}` : ''}, {o.country}</p>
             <p className="mt-2"><a href={`mailto:${o.email}`} className="link">{o.email}</a>{o.phone && <span className="text-mute"> · {o.phone}</span>}</p>
             {o.note && <p className="mt-3 border-t border-line pt-3 text-mute"><b className="text-bone">Napomena kupca:</b> {o.note}</p>}
           </section>

@@ -2,7 +2,8 @@ import { Column, Img, Row, Section, Text } from '@react-email/components'
 import type { Locale } from '../routes'
 import { t } from '../dict'
 import { invoiceDiscountLines } from '../invoice-lines'
-import { money } from '../money'
+import { money as formatMoney } from '../money'
+import type { Currency } from '../market'
 import type { OrderItem } from '../types'
 import { absImageUrl } from './util'
 
@@ -15,6 +16,7 @@ export function OrderItemsTable({
   promoCode,
   totalCents,
   locale,
+  currency = 'eur',
 }: {
   items: OrderItem[]
   shippingCents: number
@@ -24,8 +26,11 @@ export function OrderItemsTable({
   promoCode?: string | null
   totalCents: number
   locale: Locale
+  /** The order's currency. */
+  currency?: Currency
 }) {
   const d = t(locale)
+  const money = (cents: number, l: Locale) => formatMoney(cents, l, currency)
   const discounts = invoiceDiscountLines({ discountCents, upsellDiscountCents, promoDiscountCents, promoCode })
   return (
     <Section style={{ marginTop: 20 }}>

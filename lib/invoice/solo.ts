@@ -9,6 +9,25 @@ export type SoloCreateResult = {
   jir: string
   zki: string
   pdf: string
+  /** Merged into the invoice's stored data (the HNB rate of a USD invoice). */
+  extra?: Partial<InvoiceData>
+}
+
+/** Solo currency ids (valuta_racuna): 14 is EUR, 12 is USD. */
+const SOLO_CURRENCY = { eur: '14', usd: '12' } as const
+
+/**
+ * HNB middle rate for USD (dollars for 1 €) for today's list. A dollar invoice needs it:
+ * Solo gets the euro value of one dollar, the note shows the HNB rate.
+ */
+export async function hnbUsdRate(): Promise<{ usdPerEur: number; date: string }> {
+  const res = await fetch('https://api.hnb.hr/tecajn-eur/v3', { signal: AbortSignal.timeout(10_000) })
+  if (!res.ok) throw new Error(`HNB tečajna lista nije dostupna (${res.status}).`)
+  const rows = (await res.json()) as { valuta?: string; srednji_tecaj?: string; datum_primjene?: string }[]
+  const row = rows.find((r) => r.valuta === 'USD')
+  const rate = Number(String(row?.srednji_tecaj ?? '').replace(',', '.'))
+  if (!row || !Number.isFinite(rate) || rate <= 0) throw new Error('HNB nije vratio tečaj za USD.')
+  return { usdPerEur: rate, date: row.datum_primjene ?? '' }
 }
 
 type SoloJson = {
@@ -64,10 +83,10 @@ function paymentMethodCode(method: string | null) {
 }
 
 function buildBuyerAddress(order: Order) {
-  return `${order.address}, ${order.postal} ${order.city}, ${order.country}`.slice(0, 255)
+  return `${order.address}, ${order.postal} ${order.city}${order.region ? `, ${order.region}` : ''}, ${order.country}`.slice(0, 255)
 }
 
-export function buildSoloInvoiceBody(order: Order, data: InvoiceData) {
+export function buildSoloInvoiceBody(order: Order, data: InvoiceData, usd?: { usdPerEur: number; date: string }) {
   const parts: string[] = []
   const push = (k: string, v: string) => {
     parts.push(`${k}=${encodeURIComponent(v)}`)
@@ -113,10 +132,16 @@ export function buildSoloInvoiceBody(order: Order, data: InvoiceData) {
   }
   push('ukupan_broj_usluga', String(n))
   push('nacin_placanja', paymentMethodCode(order.paymentMethod))
+  if (usd) {
+    // Dollar invoice: Solo takes the euro value of 1 USD at the HNB middle rate.
+    push('valuta_racuna', SOLO_CURRENCY.usd)
+    push('tecaj', (1 / usd.usdPerEur).toFixed(6).replace('.', ','))
+  }
   const note = [
     `Firecase narudžba #${order.orderNumber}`,
     `E-mail: ${order.email}`,
     /paypal/i.test(order.paymentMethod || '') ? 'PayPal' : '',
+    usd ? `Iznosi u USD. Srednji tečaj HNB ${usd.date}: 1 EUR = ${String(usd.usdPerEur).replace('.', ',')} USD` : '',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -167,7 +192,8 @@ async function postSolo(path: string, body: string, noteRequest: () => Promise<v
 }
 
 export async function createSoloInvoice(order: Order, data: InvoiceData, noteRequest: () => Promise<void>): Promise<SoloCreateResult> {
-  const body = buildSoloInvoiceBody(order, data)
+  const usd = data.currency === 'usd' ? await hnbUsdRate() : undefined
+  const body = buildSoloInvoiceBody(order, data, usd)
   const json = await postSolo('/racun', body, noteRequest)
   const r = json.racun
   if (!r?.id || !r.broj_racuna) throw new Error('Solo nije vratio ID računa.')
@@ -177,6 +203,7 @@ export async function createSoloInvoice(order: Order, data: InvoiceData, noteReq
     jir: r.jir || '',
     zki: r.zki || '',
     pdf: r.pdf || '',
+    ...(usd ? { extra: { hnbUsdPerEur: usd.usdPerEur, hnbDate: usd.date } } : {}),
   }
 }
 

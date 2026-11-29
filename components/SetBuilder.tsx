@@ -2,14 +2,13 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useMemo, useRef, useState } from 'react'
-import { useCart } from './CartProvider'
+import { useCart, useMarket } from './CartProvider'
 import { useSetDraft } from './SetDraft'
 import { SET_STEPS, SetLadder } from './SetLadder'
 import { CheckIcon, ChevronIcon, MinusIcon, PlusIcon, TruckIcon, XIcon } from './icons'
 import { BUILD_SET_MAX, BUILD_SET_MIN, nextBuiltSetTier, priceBuiltSet } from '@/lib/set-builder'
 import { isOptionSoldOut, isSoldOut, optionStock } from '@/lib/stock'
 import { photoForVariant } from '@/lib/variants'
-import { money } from '@/lib/money'
 import { href, type Locale } from '@/lib/routes'
 import { t } from '@/lib/dict'
 import type { Variant } from '@/lib/types'
@@ -85,6 +84,12 @@ export function SetBuilder({ locale, cases }: { locale: Locale; cases: BuilderCa
   const vname = (v?: { hr: string; en: string }) => (v ? (locale === 'en' && v.en ? v.en : v.hr) : '')
 
   const quote = priceBuiltSet(parts.map((p) => p.priceCents))
+  // Shown in the market's currency: the set price as checkout charges it, the "separately" price case by case.
+  const { price, fmt } = useMarket()
+  const money = (cents: number, l: string) => fmt(cents, l)
+  const fullM = parts.reduce((a, p) => a + price(p.priceCents), 0)
+  const totalM = price(quote.totalCents)
+  const savedM = Math.max(0, fullM - totalM)
   const next = nextBuiltSetTier(quote.count)
   const full = quote.count >= BUILD_SET_MAX
   const ready = quote.count >= BUILD_SET_MIN
@@ -153,8 +158,8 @@ export function SetBuilder({ locale, cases }: { locale: Locale; cases: BuilderCa
     <div className="flex items-baseline justify-between gap-3">
       <span className="text-sm text-bone/80">{quote.count ? d.buildCount(quote.count) : d.buildYourSet}</span>
       <span className="flex items-baseline gap-2 font-mono tabular-nums">
-        {quote.percent > 0 && <span className="text-xs text-mute line-through">{money(quote.fullCents, locale)}</span>}
-        <span className={`text-lg ${quote.percent > 0 ? 'text-flame-2' : ''}`}>{money(quote.totalCents, locale)}</span>
+        {quote.percent > 0 && <span className="text-xs text-mute line-through">{money(fullM, locale)}</span>}
+        <span className={`text-lg ${quote.percent > 0 ? 'text-flame-2' : ''}`}>{money(totalM, locale)}</span>
       </span>
     </div>
   )
@@ -170,7 +175,7 @@ export function SetBuilder({ locale, cases }: { locale: Locale; cases: BuilderCa
             <p className="truncate text-sm">{name(p)}</p>
             {(p.variantHr || p.variantEn) && <p className="truncate text-xs text-mute">{locale === 'en' && p.variantEn ? p.variantEn : p.variantHr}</p>}
           </div>
-          <span className="font-mono text-xs tabular-nums text-bone/70">{money(p.priceCents, locale)}</span>
+          <span className="font-mono text-xs tabular-nums text-bone/70">{money(price(p.priceCents), locale)}</span>
           <button onClick={() => dropAt(i)} aria-label={`${d.remove}: ${name(p)}`} className="p-1 text-mute transition hover:text-bone"><XIcon className="size-4" /></button>
         </li>
       ))}
@@ -264,7 +269,7 @@ export function SetBuilder({ locale, cases }: { locale: Locale; cases: BuilderCa
                 </div>
                 <div className="mt-3 flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
                   <Link href={href(locale, 'product', c.slug)} className="h-display min-w-0 text-sm leading-tight [overflow-wrap:anywhere] hover:text-flame sm:text-base">{name(c)}</Link>
-                  <span className="shrink-0 font-mono text-sm tabular-nums">{money(c.priceCents, locale)}</span>
+                  <span className="shrink-0 font-mono text-sm tabular-nums">{money(price(c.priceCents), locale)}</span>
                 </div>
                 {c.models.length > 0 && <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-mute">{c.models.join(' · ')}</p>}
                 {c.variants.length > 1 && (
@@ -316,7 +321,7 @@ export function SetBuilder({ locale, cases }: { locale: Locale; cases: BuilderCa
                 {totals}
                 {(quote.percent > 0 || quote.freeShipping) && (
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-flame">
-                    {quote.percent > 0 && <span>{d.buildDiscount(quote.percent)} · −{money(quote.savedCents, locale)}</span>}
+                    {quote.percent > 0 && <span>{d.buildDiscount(quote.percent)} · −{money(savedM, locale)}</span>}
                     {quote.freeShipping && <span className="inline-flex items-center gap-1.5"><TruckIcon className="size-4" />{d.buildFreeShip}</span>}
                   </p>
                 )}
@@ -344,10 +349,10 @@ export function SetBuilder({ locale, cases }: { locale: Locale; cases: BuilderCa
           <div className="flex items-center gap-3">
             {stack}
             <div className="min-w-0 flex-1 leading-tight">
-              <p className="font-mono text-[15px] tabular-nums"><span className={quote.percent > 0 ? 'text-flame-2' : ''}>{money(quote.totalCents, locale)}</span></p>
+              <p className="font-mono text-[15px] tabular-nums"><span className={quote.percent > 0 ? 'text-flame-2' : ''}>{money(totalM, locale)}</span></p>
               <p className="truncate font-mono text-[10px] tabular-nums text-mute">
                 {quote.percent > 0
-                  ? <><span className="line-through">{money(quote.fullCents, locale)}</span> <span className="text-flame">−{quote.percent}%</span></>
+                  ? <><span className="line-through">{money(fullM, locale)}</span> <span className="text-flame">−{quote.percent}%</span></>
                   : quote.count ? d.buildCount(quote.count) : d.buildYourSet}
               </p>
             </div>

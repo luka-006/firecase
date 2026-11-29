@@ -28,6 +28,12 @@ const sampleOrder: Order = {
   postal: '10000',
   country: 'HR',
   note: '',
+  currency: 'eur',
+  usdRate: null,
+  region: '',
+  metaAttribution: null,
+  metaCapiSentAt: null,
+  metaCapiError: null,
   items: [
     {
       productId: 1,

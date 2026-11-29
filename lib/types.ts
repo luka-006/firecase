@@ -161,6 +161,16 @@ export type Order = {
   shippingCents: number
   totalCents: number
   locale: Locale
+  /** All amounts of the order are in this currency. Old orders are euros. */
+  currency: 'eur' | 'usd'
+  /** Dollars per euro the prices used (US orders only). */
+  usdRate: number | null
+  /** US state for US orders. */
+  region: string
+  /** Browser ids for Meta; consent is the cookie choice at checkout ('all' or 'necessary'). */
+  metaAttribution: { fbp?: string; fbc?: string; ip?: string; ua?: string; consent?: string } | null
+  metaCapiSentAt: Date | null
+  metaCapiError: string | null
   stripeSessionId: string | null
   stripePaymentIntent: string | null
   paymentMethod: string | null
@@ -235,6 +245,11 @@ export type InvoiceData = {
   seqMode: 'P' | 'N'
   locale: Locale
   stornoOfNumber?: string
+  /** Invoice currency; missing on old invoices (euros). */
+  currency?: 'eur' | 'usd'
+  /** USD invoices: HNB middle rate (dollars for 1 €) and its date, used for the euro amount. */
+  hnbUsdPerEur?: number
+  hnbDate?: string
 }
 
 export type Invoice = {

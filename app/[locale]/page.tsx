@@ -13,8 +13,9 @@ import { ReviewsStrip } from '@/components/ProductReviews'
 import { getSettings } from '@/lib/settings'
 import { SELLER, SITE_URL } from '@/lib/config'
 import { euros, money } from '@/lib/money'
+import { marketCents, marketFor } from '@/lib/market'
 import { notFound } from 'next/navigation'
-import { href, isLocale, type Locale } from '@/lib/routes'
+import { href, isPageSegment, pageLocale, type Locale } from '@/lib/routes'
 import { loc } from '@/lib/types'
 import { t } from '@/lib/dict'
 import { catalogueCases, catalogueSets, isSetProduct } from '@/lib/setovi'
@@ -26,7 +27,7 @@ import { SOCIAL_PROFILES } from '@/lib/seo'
 export const revalidate = 300
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
-  const { locale } = await params
+  const locale = pageLocale((await params).locale)
   const en = locale === 'en'
   return {
     title: { absolute: en ? 'Firecase – Lighter cases' : 'Firecase – Futrole za upaljače' },
@@ -37,17 +38,20 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const raw = (await params).locale
   // /index.php, /.env etc. skip proxy.ts and land here with a junk locale: answer 404, not 500.
-  if (!isLocale(raw)) notFound()
-  const locale: Locale = raw
+  if (!isPageSegment(raw)) notFound()
+  const locale: Locale = pageLocale(raw)
   const d = t(locale)
   const [products, s, homeReviews] = await Promise.all([getActiveProducts(), getSettings(), getHomepageReviews()])
+  const m = marketFor(raw, s)
+  // Stored euro prices in the shop's currency (dollars in the US shop).
+  const show = (eurCents: number) => money(marketCents(eurCents, m), locale, m.currency)
   const toItem = (p: (typeof products)[number]): IndexItem => ({
     slug: p.slug,
     href: href(locale, 'product', p.slug),
     name: loc(p, 'name', locale),
     short: loc(p, 'short', locale),
-    price: money(p.priceCents, locale),
-    compare: isOnSale(p) && p.compareCents ? money(p.compareCents, locale) : undefined,
+    price: show(p.priceCents),
+    compare: isOnSale(p) && p.compareCents ? show(p.compareCents) : undefined,
     image: p.images[0] ?? '',
     sizes: isSetProduct(p) ? '' : p.variants.length ? d.sizes(p.variants.length) : '',
     badge: isLowStock(p) ? d.lastPieces : '',
@@ -71,16 +75,16 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       name: loc(p, 'name', locale),
       short: loc(p, 'short', locale),
       image: p.images[0] ?? '',
-      price: money(p.priceCents, locale),
-      compare: money(p.compareCents ?? p.priceCents, locale),
-      lowestLine: `${d.lowest30}: ${money(lowest, locale)}`,
+      price: show(p.priceCents),
+      compare: show(p.compareCents ?? p.priceCents),
+      lowestLine: `${d.lowest30}: ${show(lowest)}`,
       percent: salePercent(p.priceCents, saleRows[i]?.lowest30),
     }
   })
   // Real case photos for the "Napravi svoj set" block, in this hour's order.
   const buildPhotos = cutoutsFirst(shuffle(catalogueCases(products).filter(buildableCase), seededRandom(hourSeed() + 1)).map((p) => p.images[0] ?? ''))
   const n = (k: number) => String(k + (sale.length ? 1 : 0)).padStart(2, '0')
-  const freeLabel = euros(s.freeThresholdCents, locale)
+  const freeLabel = m.id === 'us' ? euros(s.usFreeThresholdCents, locale, 'usd') : euros(s.freeThresholdCents, locale)
   const freeSetMin = BUILD_SET_TIERS.find((tier) => tier.freeShipping)?.min
   const faq: [string, string][] = [...d.faq.slice(0, 2), d.freeShipFaq(freeLabel, freeSetMin), ...d.faq.slice(2)]
   const ld = [

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { BuildSetCard, cutoutsFirst } from '@/components/BuildSetCard'
 import { ShopCatalogue } from '@/components/ShopCatalogue'
 import { getActiveProducts } from '@/lib/products'
-import { href, type Locale } from '@/lib/routes'
+import { href, type Locale, pageLocale } from '@/lib/routes'
 import { catalogueCases, catalogueSets } from '@/lib/setovi'
 import { SINGLE_CASES_FOR_SALE, buildableCase } from '@/lib/set-builder'
 import { hourSeed, seededRandom, shuffle } from '@/lib/home-order'
@@ -12,15 +12,15 @@ import { listingMeta } from '@/lib/seo'
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ sort?: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params
+  const locale = pageLocale((await params).locale)
   return {
-    ...listingMeta('shop', locale as Locale),
-    alternates: { canonical: href(locale as Locale, 'shop'), languages: { hr: href('hr', 'shop'), en: href('en', 'shop'), 'x-default': href('hr', 'shop') } },
+    ...listingMeta('shop', pageLocale(locale)),
+    alternates: { canonical: href(pageLocale(locale), 'shop'), languages: { hr: href('hr', 'shop'), en: href('en', 'shop'), 'x-default': href('hr', 'shop') } },
   }
 }
 
 export default async function Shop({ params, searchParams }: Props) {
-  const locale = (await params).locale as Locale
+  const locale = pageLocale((await params).locale)
   const { sort } = await searchParams
   const products = await getActiveProducts()
   // Kolekcija lists sets in an order that changes every hour. Single cases are picked in the builder,

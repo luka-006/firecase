@@ -8,7 +8,9 @@ import { fulfillCheckoutSession, getOrderByPublicId } from '@/lib/orders'
 import { getActiveProducts } from '@/lib/products'
 import { scheduleKickInvoiceForOrder } from '@/lib/invoice/schedule'
 import { stripe } from '@/lib/stripe'
-import { href, type Locale } from '@/lib/routes'
+import { href, pageLocale } from '@/lib/routes'
+import { PixelPurchase } from '@/components/PixelPurchase'
+import { purchaseContents, purchaseEventId } from '@/lib/meta-events'
 import { t } from '@/lib/dict'
 
 export const metadata: Metadata = { title: 'Narudžba · Order', robots: { index: false } }
@@ -18,7 +20,7 @@ type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Pr
 
 export default async function OrderPage({ params, searchParams }: Props) {
   const { locale: l, id } = await params
-  const locale = l as Locale
+  const locale = pageLocale(l)
   const { session_id } = await searchParams
   const d = t(locale)
   let order = await getOrderByPublicId(id)
@@ -44,6 +46,15 @@ export default async function OrderPage({ params, searchParams }: Props) {
     return (
       <div className="container-x max-w-3xl pt-16 pb-8">
         <ClearCart />
+        {order.currency === 'usd' ? (
+          <PixelPurchase
+            eventId={purchaseEventId(order.publicId)}
+            value={order.totalCents / 100}
+            currency="USD"
+            contentIds={purchaseContents(order.items).map((c) => c.id)}
+            numItems={order.items.reduce((sum, i) => sum + i.qty, 0)}
+          />
+        ) : null}
         <div className="text-center">
           <span className="pop-in mx-auto mb-6 grid size-14 place-items-center rounded-full border border-flame/50 text-flame"><CheckIcon className="size-6" /></span>
           <h1 className="h-display text-3xl">{d.thanks}</h1>

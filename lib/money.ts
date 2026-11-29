@@ -1,22 +1,26 @@
 import type { Locale } from './routes'
+import type { Currency } from './market'
 
-const fmt = {
-  hr: new Intl.NumberFormat('hr-HR', { style: 'currency', currency: 'EUR' }),
-  en: new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }),
+// Same rules as formatCents in lib/market.ts. Kept here without a value import so node tests load this file alone.
+const formats = new Map<string, Intl.NumberFormat>()
+function fmt(locale: Locale, currency: Currency, whole: boolean) {
+  // An unknown locale falls back to hr, so a bad URL can never crash price formatting.
+  const tag = currency === 'usd' ? 'en-US' : locale === 'en' ? 'en-IE' : 'hr-HR'
+  const key = `${tag}:${currency}:${whole}`
+  let f = formats.get(key)
+  if (!f) {
+    f = new Intl.NumberFormat(tag, { style: 'currency', currency: currency.toUpperCase(), ...(whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}) })
+    formats.set(key, f)
+  }
+  return f
 }
 
-// An unknown locale falls back to hr, so a bad URL can never crash price formatting.
-export const money = (cents: number, locale: Locale = 'hr') => (fmt[locale] ?? fmt.hr).format(cents / 100)
+/** Cents in the given currency (euros unless said otherwise). */
+export const money = (cents: number, locale: Locale = 'hr', currency: Currency = 'eur') => fmt(locale, currency, false).format(cents / 100)
 
-const whole = {
-  hr: new Intl.NumberFormat('hr-HR', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }),
-  en: new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 }),
-}
-
-/** Round euro amounts, for thresholds such as 40 €. */
-export function euros(cents: number, locale: Locale = 'hr') {
-  if (cents % 100 === 0) return (whole[locale] ?? whole.hr).format(cents / 100)
-  return money(cents, locale)
+/** Round amounts, for thresholds such as 40 €. */
+export function euros(cents: number, locale: Locale = 'hr', currency: Currency = 'eur') {
+  return cents % 100 === 0 ? fmt(locale, currency, true).format(cents / 100) : money(cents, locale, currency)
 }
 
 // "12.34" format za fiskalizaciju
