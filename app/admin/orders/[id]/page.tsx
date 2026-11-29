@@ -63,7 +63,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
         <Link href="/admin/orders" className="text-sm text-mute hover:text-bone">← Narudžbe</Link>
         <h1 className="h-display text-2xl">Narudžba #{o.orderNumber}</h1>
         <Status s={stage} />
-        {o.supplierOrder?.trim() ? <span className="font-mono text-sm text-mute">AE {o.supplierOrder.trim()}</span> : null}
+        {o.supplierOrder?.trim() ? <span className="font-mono text-sm text-mute">1688 {o.supplierOrder.trim()}</span> : null}
         <span className="text-xs text-mute">{formatDateTime(o.createdAt)} · {o.paymentMethod ?? 'nije plaćeno'}</span>
       </div>
 
@@ -71,7 +71,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
         <div className="space-y-6">
           {paid && (
             <section className="card space-y-5 p-5">
-              {stepTitle(1, 'Naruči na AE', !!o.supplierOrder?.trim())}
+              {stepTitle(1, 'Naruči na 1688', !!o.supplierOrder?.trim())}
               {sizeNotes.map((item) => (
                 <p key={`${item.productId}-${item.slug}`} className="text-sm text-bone/80">Veličine ({item.name}): {item.sizeMix}</p>
               ))}

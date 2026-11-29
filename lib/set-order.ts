@@ -19,7 +19,7 @@ export function setRefBlocked(ref: { colour?: string }, part: Stocked | null | u
 
 export type SupplierViewLine = SupplierLine & { cost: number | null }
 
-/** Sets expand into one supplier line per included case, each with that case's AE link. */
+/** Sets expand into one supplier line per included case, each with that case's 1688 link. */
 export function supplierViewLines(
   items: OrderItem[],
   products: Pick<Product, 'id' | 'supplierUrl' | 'variants' | 'costCents'>[],

@@ -4,6 +4,7 @@ import { sql } from '@/lib/db'
 import { handleSetImageReplace } from '@/lib/set-proposal-image-http'
 import { listSetProposals, maybeAutoAcceptSetProposal, presentSetProposal, replacePendingSetProposalImages, resolveSetItems, type SetProposal } from '@/lib/set-proposals'
 import { setProposalCreateSchema } from '@/lib/staff/set-proposal-schema'
+import { casesNot1688 } from '@/lib/only-1688-db'
 
 export const runtime = 'nodejs'
 
@@ -26,6 +27,8 @@ export async function POST(req: Request) {
   const data = parsed.data
   const resolved = await resolveSetItems(data.items.map((item) => ({ productId: item.productId, slug: item.slug?.trim() })))
   if (!resolved.ok) return Response.json({ error: 'Unknown products', missing: resolved.missing }, { status: 400 })
+  const off1688 = await casesNot1688(resolved.items.map((item) => item.productId))
+  if (off1688.length) return Response.json({ error: 'Only cases on 1688 can go into a set', cases: off1688 }, { status: 400 })
   const nameHr = (data.nameHr ?? data.name ?? '').trim()
   const status = data.status === 'draft' ? 'draft' : 'review'
   const [row] = await sql<SetProposal[]>`

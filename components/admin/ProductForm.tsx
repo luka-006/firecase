@@ -30,8 +30,8 @@ function SupplierField({ defaultValue }: { defaultValue?: string }) {
   const [url, setUrl] = useState(defaultValue ?? '')
   return (
     <label className="block">
-      <span className="label">Link artikla (AE)</span>
-      <input name="supplierUrl" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" className="input" />
+      <span className="label">Link artikla (1688)</span>
+      <input name="supplierUrl" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://detail.1688.com/offer/…" className="input" />
       {url.trim() ? <span className="mt-2 block text-sm"><SupplierLink url={url} /></span> : null}
     </label>
   )
@@ -266,8 +266,8 @@ export function ProductForm({ p, proposalId, initial }: { p: Product | null; pro
           <div key={i} className="grid gap-3 border border-line p-3 md:col-span-2 md:grid-cols-3">
             <p className="text-sm md:col-span-3">{v.hr.trim() || v.en.trim() || `Veličina ${i + 1}`}</p>
             <label className="block">
-              <span className="label">Opcija na AE</span>
-              <input value={v.sup ?? ''} placeholder="No2 silver grey" aria-label={`Opcija na AE ${i + 1}`} onChange={(e) => setVariants((list) => setAt(list, i, { sup: e.target.value }))} className="input" />
+              <span className="label">Opcija na 1688</span>
+              <input value={v.sup ?? ''} placeholder="No2 silver grey" aria-label={`Opcija na 1688 ${i + 1}`} onChange={(e) => setVariants((list) => setAt(list, i, { sup: e.target.value }))} className="input" />
             </label>
             <label className="block">
               <span className="label">SKU</span>

@@ -10,6 +10,7 @@ import { sql } from '@/lib/db'
 import { maybeAutoAcceptProposal } from '@/lib/proposals'
 import { parseStaffVariantLine } from '@/lib/variants'
 import type { Variant } from '@/lib/types'
+import { not1688Hr } from '@/lib/only-1688'
 
 type State = { error?: string; ok?: string } | null
 const str = (f: FormData, k: string, max = 8000) => String(f.get(k) ?? '').trim().slice(0, max)
@@ -69,6 +70,10 @@ export async function saveProposal(_: State, f: FormData): Promise<State> {
   const submitReview = f.get('submitReview') === 'on'
   const status = submitReview ? 'review' : str(f, 'status') || 'draft'
   if (!['draft', 'review'].includes(status)) return { error: 'Staff može spremiti samo skicu ili poslati na pregled.' }
+  if (status === 'review') {
+    const problem = not1688Hr({ supplierUrl: str(f, 'supplierUrl'), variants: parseVariants(str(f, 'variants')) })
+    if (problem) return { error: problem }
+  }
 
   const data = {
     status,

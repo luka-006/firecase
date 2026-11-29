@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { staffApiAuthorized } from '@/lib/auth'
 import { sql } from '@/lib/db'
 import { VISIBILITY_BATCH_MAX, planVisibilityChanges, type VisibilityRow } from '@/lib/staff-visibility'
+import { not1688 } from '@/lib/only-1688'
+import { setNot1688 } from '@/lib/only-1688-db'
 
 export const runtime = 'nodejs'
 
@@ -68,10 +70,18 @@ export async function PATCH(req: Request) {
   if (!parsed.success) return Response.json({ error: parsed.error.flatten() }, { status: 400 })
   const { items } = parsed.data
   const plan = await sql.begin(async (tx) => {
-    const rows = await tx<VisibilityRow[]>`
-      select id, slug, active from products where slug in ${tx(items.map((i) => i.slug))} for update`
+    const rows = await tx<(VisibilityRow & { kind: string; supplierUrl: string; variants: { hr: string; sup?: string }[] })[]>`
+      select id, slug, active, kind, supplier_url, variants from products where slug in ${tx(items.map((i) => i.slug))} for update`
     const planned = planVisibilityChanges(rows, items)
     if (!planned.ok) return planned
+    // Only cases that are on 1688 (link and every colour) may be shown; a set only when all its cases are.
+    const blocked: string[] = []
+    for (const c of planned.changes.filter((ch) => ch.to)) {
+      const row = rows.find((r) => r.id === c.id)
+      if (!row) continue
+      if (row.kind === 'set' ? (await setNot1688(row.id)).length : not1688(row)) blocked.push(row.slug)
+    }
+    if (blocked.length) return { ok: false as const, error: 'Only cases on 1688 can be shown', slugs: blocked }
     for (const c of planned.changes) {
       await tx`update products set active = ${c.to}, updated_at = now() where id = ${c.id}`
     }

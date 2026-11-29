@@ -13,8 +13,9 @@ import { SupplierLink } from '@/components/SupplierLink'
 
 export const dynamic = 'force-dynamic'
 
-export default async function Products() {
+export default async function Products({ searchParams }: { searchParams: Promise<{ not1688?: string }> }) {
   await requireAdmin()
+  const blockedId = Number((await searchParams).not1688) || null
   let products: Product[]
   try {
     products = [...(await sql<Product[]>`select * from products order by sort asc, id desc`)]
@@ -27,6 +28,12 @@ export default async function Products() {
         <h1 className="h-display text-2xl">Proizvodi</h1>
         <Link href="/admin/products/new" className="btn btn-sm">+ Novi proizvod</Link>
       </div>
+      {blockedId ? (
+        <p className="rounded-sm border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
+          {products.find((p) => p.id === blockedId)?.nameHr ?? `Proizvod #${blockedId}`} nije objavljen: naručujemo samo na 1688.{' '}
+          <Link href={`/admin/products/${blockedId}`} className="underline">Otvorite ga</Link> i upišite 1688 link i opciju za svaku boju.
+        </p>
+      ) : null}
       <SlugSyncForm />
       <div className="overflow-x-auto rounded-sm border border-line">
         <table className="w-full min-w-[640px] text-sm">

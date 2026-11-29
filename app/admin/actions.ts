@@ -17,9 +17,11 @@ import { chooseSlug, ensureSlugAliases, syncProductSlugs } from '@/lib/product-s
 import { deleteOpenSetProposal, getSetProposal, publishInactiveAcceptedSet, publishInactiveAcceptedSets, setSetProposalBucket } from '@/lib/set-proposals'
 import { SET_ADMIN_HREF } from '@/lib/setovi'
 import { isProposalListBucket, type ProposalListBucket } from '@/lib/proposal-bucket'
-import type { Invoice, Order, ProposalStatus } from '@/lib/types'
+import type { Invoice, Order, ProposalStatus, Variant } from '@/lib/types'
 import { keepVariantImages, variantsFromAdminForm } from '@/lib/variants'
 import { buildManualSet, parsePicks, type SetCase } from '@/lib/manual-set'
+import { not1688Hr, setPartsNot1688 } from '@/lib/only-1688'
+import { setNot1688, setNot1688Hr } from '@/lib/only-1688-db'
 
 type State = { error?: string; ok?: string } | null
 const str = (f: FormData, k: string, max = 5000) => String(f.get(k) ?? '').trim().slice(0, max)
@@ -146,6 +148,10 @@ export async function saveProduct(_: State, f: FormData): Promise<State> {
     ...(proposalId ? { proposalId } : {}),
   }
   if (!data.slug) return { error: 'Neispravan URL (slug).' }
+  if (data.active) {
+    const problem = kindRow?.kind === 'set' && id ? setNot1688Hr(await setNot1688(id)) : not1688Hr({ supplierUrl: data.supplierUrl, variants })
+    if (problem) return { error: problem }
+  }
   try {
     if (id) {
       const [old] = await sql<{ priceCents: number; slug: string }[]>`select price_cents, slug from products where id = ${id}`
@@ -320,8 +326,10 @@ async function casesForPicks(raw: string) {
   if (!picks) return { ok: false as const, error: 'Neispravan popis futrola.' }
   const ids = [...new Set(picks.map((pick) => pick.productId))]
   const cases = ids.length
-    ? await sql<SetCase[]>`select id, slug, name_hr, kind, fits, price_cents, cost_cents, images, eu_responsible, variants from products where id in ${sql(ids)}`
+    ? await sql<(SetCase & { supplierUrl: string })[]>`select id, slug, name_hr, kind, fits, price_cents, cost_cents, images, eu_responsible, variants, supplier_url from products where id in ${sql(ids)}`
     : []
+  const not1688 = setPartsNot1688(cases.filter((c) => c.kind !== 'set'))
+  if (not1688.length) return { ok: false as const, error: setNot1688Hr(not1688) as string }
   return buildManualSet(picks, [...cases])
 }
 
@@ -429,8 +437,13 @@ export async function acceptProposal(f: FormData) {
 export async function toggleProduct(f: FormData) {
   await requireAdmin()
   const id = Number(f.get('id'))
-  const [p] = await sql<{ active: boolean; priceCents: number }[]>`select active, price_cents from products where id = ${id}`
+  const [p] = await sql<{ active: boolean; priceCents: number; kind: string; supplierUrl: string; variants: Variant[] }[]>`
+    select active, price_cents, kind, supplier_url, variants from products where id = ${id}`
   if (p && !p.active && p.priceCents <= 0) return
+  if (p && !p.active) {
+    const problem = p.kind === 'set' ? setNot1688Hr(await setNot1688(id)) : not1688Hr(p)
+    if (problem) redirect(`/admin/products?not1688=${id}`)
+  }
   await sql`update products set active = not active where id = ${id}`
   refresh()
   revalidatePath('/admin/products')

@@ -5,6 +5,15 @@ import { isDeletableProposalStatus } from './proposal-bucket'
 import { getSettingsFresh } from './settings'
 import { isPendingSetProposalStatus, quoteSet, setIsPublicOnAccept, type SetItemRef } from './setovi'
 import type { Product, ProposalStatus } from './types'
+import { casesNot1688 } from './only-1688-db'
+import { SQL_1688_URL } from './only-1688'
+
+/** A set goes live only when every case in it is on 1688. */
+const allPartsOn1688 = () => sql`not exists (
+  select 1 from jsonb_array_elements(p.set_items) e
+  left join products c on c.id = coalesce(e->>'productId', e->>'product_id')::int
+  where c.id is null or c.supplier_url !~* ${SQL_1688_URL}
+)`
 
 export type SetProposal = {
   id: number
@@ -146,6 +155,8 @@ export async function resolveSetItems(input: { productId?: number; slug?: string
 async function insertDraftSet(proposal: SetProposalView, slug: string) {
   const parts = proposal.resolved.filter((item) => !item.missing)
   if (parts.length !== proposal.items.length) throw new Error('Neke uključene futrole više ne postoje.')
+  const off1688 = await casesNot1688(proposal.items.map((item) => item.productId))
+  if (off1688.length) throw new Error(`U setu su futrole koje nisu na 1688: ${off1688.join(', ')}.`)
   const names = parts.map((item) => item.nameHr).filter(Boolean)
   const desc = [proposal.shortHr, names.length ? `U setu: ${names.join(', ')}.` : '', proposal.sizeMix ? `Veličine: ${proposal.sizeMix}` : '']
     .filter(Boolean)
@@ -264,6 +275,7 @@ export async function publishInactiveAcceptedSets() {
       and p.kind = 'set'
       and p.active = false
       and p.price_cents > 0
+      and ${allPartsOn1688()}
     returning p.id`
 }
 
@@ -278,6 +290,7 @@ export async function publishInactiveAcceptedSet(productId: number) {
       and p.kind = 'set'
       and p.active = false
       and p.price_cents > 0
+      and ${allPartsOn1688()}
       and p.id = ${productId}
     returning p.id`
   return row ?? null
