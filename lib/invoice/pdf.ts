@@ -6,7 +6,7 @@ import fontkit from '@pdf-lib/fontkit'
 import QRCode from 'qrcode'
 import { SELLER, SITE_URL } from '../config'
 import { invoiceDiscountLines } from '../invoice-lines'
-import { money, zagrebParts } from '../money'
+import { money as formatMoney, zagrebParts } from '../money'
 import type { Invoice } from '../types'
 
 const INK = rgb(0.09, 0.09, 0.09)
@@ -24,6 +24,8 @@ export function qrUrl(inv: Invoice) {
 export async function renderInvoicePdf(inv: Invoice): Promise<Uint8Array> {
   const d = inv.data
   const en = d.locale === 'en'
+  const usd = d.currency === 'usd'
+  const money = (cents: number) => formatMoney(cents, 'hr', usd ? 'usd' : 'eur')
   const L = (hr: string, e: string) => (en ? `${hr} / ${e}` : hr)
 
   const dir = path.join(process.cwd(), 'assets')
@@ -121,7 +123,11 @@ export async function renderInvoicePdf(inv: Invoice): Promise<Uint8Array> {
   hline(y)
   y -= 22
   right(money(d.totalCents), width - M, y, { bold: true, size: 14 })
-  right(L('UKUPNO', 'TOTAL') + ' (EUR):', width - M - 110, y, { bold: true, size: 10, color: MUTE })
+  right(L('UKUPNO', 'TOTAL') + (usd ? ' (USD):' : ' (EUR):'), width - M - 110, y, { bold: true, size: 10, color: MUTE })
+  if (usd && d.hnbUsdPerEur) {
+    y -= 16
+    right(`= ${formatMoney(Math.round(d.totalCents / d.hnbUsdPerEur), 'hr')} (HNB ${d.hnbDate ?? ''}: 1 EUR = ${String(d.hnbUsdPerEur).replace('.', ',')} USD)`, width - M, y, { size: 9, color: MUTE })
+  }
 
   y -= 30
   text(SELLER.vatNoteHr, M, y, { size: 8.5, color: MUTE })

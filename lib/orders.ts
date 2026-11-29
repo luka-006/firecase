@@ -8,6 +8,7 @@ import { schedulePostPaymentForOrder } from './invoice/schedule'
 import { stornoOrderInvoice } from './invoice'
 import { sendAdminNewOrder } from './mail'
 import { adjustOrderStock } from './stock-db'
+import { scheduleMetaPurchase } from './meta-capi'
 import type { Order } from './types'
 
 export const newPublicId = () => crypto.randomBytes(16).toString('base64url')
@@ -76,6 +77,7 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session) {
     }
   }
   schedulePostPaymentForOrder(order)
+  scheduleMetaPurchase(order)
   return order
 }
 

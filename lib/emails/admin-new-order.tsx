@@ -12,6 +12,7 @@ export function AdminNewOrderEmail({ order }: { order: Order }) {
       <Text style={heading}>Nova narudžba #{order.orderNumber}</Text>
       <OrderItemsTable
         items={order.items}
+        currency={order.currency}
         shippingCents={order.shippingCents}
         discountCents={order.discountCents || 0}
         upsellDiscountCents={order.upsellDiscountCents || 0}
@@ -43,5 +44,5 @@ export function AdminNewOrderEmail({ order }: { order: Order }) {
 }
 
 export function adminNewOrderSubject(order: Order) {
-  return `Nova narudžba #${order.orderNumber} – ${money(order.totalCents)}`
+  return `Nova narudžba #${order.orderNumber} – ${money(order.totalCents, 'hr', order.currency)}${order.currency === 'usd' ? ' (SAD)' : ''}`
 }

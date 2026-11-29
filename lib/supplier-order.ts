@@ -7,6 +7,7 @@ const CALLING: Record<string, string> = {
   AT: '43', BE: '32', BG: '359', CY: '357', CZ: '420', DE: '49', DK: '45', EE: '372', ES: '34',
   FI: '358', FR: '33', GR: '30', HR: '385', HU: '36', IE: '353', IT: '39', LT: '370', LU: '352',
   LV: '371', MT: '356', NL: '31', PL: '48', PT: '351', RO: '40', SE: '46', SI: '386', SK: '421',
+  US: '1',
 }
 
 const COUNTRY_HR: Record<string, string> = {
@@ -14,6 +15,7 @@ const COUNTRY_HR: Record<string, string> = {
   EE: 'Estonija', ES: 'Španjolska', FI: 'Finska', FR: 'Francuska', GR: 'Grčka', HR: 'Hrvatska', HU: 'Mađarska',
   IE: 'Irska', IT: 'Italija', LT: 'Litva', LU: 'Luksemburg', LV: 'Latvija', MT: 'Malta', NL: 'Nizozemska',
   PL: 'Poljska', PT: 'Portugal', RO: 'Rumunjska', SE: 'Švedska', SI: 'Slovenija', SK: 'Slovačka',
+  US: 'SAD',
 }
 
 const COUNTY: Record<string, string> = {
@@ -92,6 +94,8 @@ export function supplierAddressFields(o: {
   postal: string
   city: string
   country: string
+  /** US state code for US orders. */
+  region?: string | null
 }): AddressField[] {
   const country = (o.country || 'HR').toUpperCase()
   const fields: AddressField[] = [
@@ -105,7 +109,9 @@ export function supplierAddressFields(o: {
     const region = hrCounty(o.postal)
     if (region) fields.push({ key: 'region', label: 'Županija', value: region })
   }
-  fields.push({ key: 'country', label: 'Država', value: countryNameHr(country) })
+  if (country === 'US' && o.region?.trim()) fields.push({ key: 'region', label: 'Savezna država (State)', value: o.region.trim().toUpperCase() })
+  // English country name for US parcels: the forwarder's form is in English.
+  fields.push({ key: 'country', label: 'Država', value: country === 'US' ? 'United States' : countryNameHr(country) })
   return fields
 }
 

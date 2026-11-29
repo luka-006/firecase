@@ -3,13 +3,13 @@ import type { Metadata } from 'next'
 import { AuthShell } from '@/components/AuthShell'
 import { ActionForm, Field } from '@/components/Ui'
 import { resetPassword } from '@/app/actions'
-import { href, type Locale } from '@/lib/routes'
+import { href, type Locale, pageLocale } from '@/lib/routes'
 import { t } from '@/lib/dict'
 
 export const metadata: Metadata = { robots: { index: false } }
 
 export default async function Reset({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ token?: string }> }) {
-  const locale = (await params).locale as Locale
+  const locale = pageLocale((await params).locale)
   const { token = '' } = await searchParams
   const d = t(locale)
   return (

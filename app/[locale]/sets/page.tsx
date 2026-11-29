@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { ShopCatalogue } from '@/components/ShopCatalogue'
 import { getActiveProducts } from '@/lib/products'
-import { href, type Locale } from '@/lib/routes'
+import { href, type Locale, pageLocale } from '@/lib/routes'
 import { catalogueSets } from '@/lib/setovi'
 import { listingMeta } from '@/lib/seo'
 
@@ -13,8 +13,8 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ sort
 const SETS_IN_KOLEKCIJA = true
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params
-  const l = locale as Locale
+  const locale = pageLocale((await params).locale)
+  const l = pageLocale(locale)
   return {
     ...listingMeta('sets', l),
     alternates: { canonical: href(l, 'sets'), languages: { hr: href('hr', 'sets'), en: href('en', 'sets'), 'x-default': href('hr', 'sets') } },
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function SetsPage({ params, searchParams }: Props) {
-  const locale = (await params).locale as Locale
+  const locale = pageLocale((await params).locale)
   const { sort } = await searchParams
   if (SETS_IN_KOLEKCIJA) redirect(href(locale, 'shop', undefined, sort ? `sort=${encodeURIComponent(sort)}` : undefined))
   const sets = catalogueSets(await getActiveProducts())

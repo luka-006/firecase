@@ -4,13 +4,13 @@ import type { Metadata } from 'next'
 import { AuthShell } from '@/components/AuthShell'
 import { EmailCodeAuth } from '@/components/EmailCodeAuth'
 import { getUser } from '@/lib/auth'
-import { href, type Locale } from '@/lib/routes'
+import { href, type Locale, pageLocale } from '@/lib/routes'
 import { t } from '@/lib/dict'
 
 export const metadata: Metadata = { title: 'Prijava · Log in', robots: { index: false } }
 
 export default async function Login({ params }: { params: Promise<{ locale: string }> }) {
-  const locale = (await params).locale as Locale
+  const locale = pageLocale((await params).locale)
   if (await getUser()) redirect(href(locale, 'account'))
   const d = t(locale)
   return (

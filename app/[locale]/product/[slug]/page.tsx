@@ -15,7 +15,8 @@ import { getProductReviewBundle } from '@/lib/reviews'
 import { ProductCard } from '@/components/ProductCard'
 import { getSettings } from '@/lib/settings'
 import { money } from '@/lib/money'
-import { href, type Locale } from '@/lib/routes'
+import { marketCents, marketFor } from '@/lib/market'
+import { href, type Locale, pageLocale } from '@/lib/routes'
 import { loc } from '@/lib/types'
 import { t } from '@/lib/dict'
 import { SITE_URL } from '@/lib/config'
@@ -39,10 +40,11 @@ async function productOrRedirect(locale: Locale, slug: string) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale, slug } = await params
-  const [p, s] = await Promise.all([productOrRedirect(locale as Locale, slug), getSettings()])
+  const { locale: segment, slug } = await params
+  const locale = pageLocale(segment)
+  const [p, s] = await Promise.all([productOrRedirect(pageLocale(locale), slug), getSettings()])
   if (!p) return {}
-  const l = locale as Locale
+  const l = pageLocale(locale)
   const name = loc(p, 'name', l)
   const models = p.kind === 'set' ? [] : lighterModels([...p.variants.map((v) => `${v.hr || ''} ${v.en || ''}`), p.fits, p.nameHr, p.shortHr])
   const title = productSeoTitle(name, models, l)
@@ -72,9 +74,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
   const { locale: l, slug } = await params
-  const locale = l as Locale
+  const locale = pageLocale(l)
   const [p, s, all] = await Promise.all([productOrRedirect(locale, slug), getSettings(), getActiveProducts()])
   if (!p) notFound()
+  // US shop: dollar prices (euro price × rate, up to .99), US delivery in the structured data.
+  const m = marketFor(l, s)
+  const us = m.id === 'us'
+  const price = (eurCents: number) => marketCents(eurCents, m)
+  const show = (eurCents: number) => money(price(eurCents), locale, m.currency)
   const setRefs = p.kind === 'set' ? (p.setItems ?? []) : []
   const setParts = setRefs.length ? await getProductsByIdsAll([...new Set(setRefs.map((item) => item.productId))]) : []
   const included = setRefs.map((ref) => setParts.find((item) => item.id === ref.productId) ?? null)
@@ -103,7 +110,7 @@ export default async function ProductPage({ params }: Props) {
   const safety = loc(p, 'safety', locale)
   const lowest = p.lowest30 ?? p.priceCents
   const img = (u: string) => (u.startsWith('http') ? u : SITE_URL + u)
-  const days = (s.deliveryHr.match(/\d+/g) ?? ['8', '16']).map(Number)
+  const days = ((us ? s.deliveryUs : s.deliveryHr).match(/\d+/g) ?? ['8', '16']).map(Number)
   const jsonLd = [{
     '@context': 'https://schema.org', '@type': 'Product', name, image: p.images.map(img), description: loc(p, 'short', locale) || desc.slice(0, 300),
     sku: p.sku || String(p.id), brand: { '@type': 'Brand', name: 'Firecase' }, category: locale === 'en' ? 'Lighter cases' : 'Futrole za upaljače',
@@ -117,17 +124,19 @@ export default async function ProductPage({ params }: Props) {
       },
     } : {}),
     offers: {
-      '@type': 'Offer', priceCurrency: 'EUR', price: (p.priceCents / 100).toFixed(2), url: SITE_URL + href(locale, 'product', p.slug),
+      '@type': 'Offer', priceCurrency: us ? 'USD' : 'EUR', price: (price(p.priceCents) / 100).toFixed(2), url: SITE_URL + href(locale, 'product', p.slug),
       availability: soldOut ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition',
       shippingDetails: {
         '@type': 'OfferShippingDetails',
-        shippingRate: { '@type': 'MonetaryAmount', value: (p.freeShipping || p.priceCents >= s.freeThresholdCents ? 0 : s.shippingCents / 100).toFixed(2), currency: 'EUR' },
-        shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'HR' },
+        shippingRate: us
+          ? { '@type': 'MonetaryAmount', value: (p.freeShipping || price(p.priceCents) >= s.usFreeThresholdCents ? 0 : s.usShippingCents / 100).toFixed(2), currency: 'USD' }
+          : { '@type': 'MonetaryAmount', value: (p.freeShipping || p.priceCents >= s.freeThresholdCents ? 0 : s.shippingCents / 100).toFixed(2), currency: 'EUR' },
+        shippingDestination: { '@type': 'DefinedRegion', addressCountry: us ? 'US' : 'HR' },
         deliveryTime: { '@type': 'ShippingDeliveryTime', handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 2, unitCode: 'DAY' },
           transitTime: { '@type': 'QuantitativeValue', minValue: days[0], maxValue: days[1] ?? days[0], unitCode: 'DAY' } },
       },
       hasMerchantReturnPolicy: {
-        '@type': 'MerchantReturnPolicy', applicableCountry: 'HR', returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+        '@type': 'MerchantReturnPolicy', applicableCountry: us ? 'US' : 'HR', returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
         merchantReturnDays: 14, returnMethod: 'https://schema.org/ReturnByMail', returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
       },
     },
@@ -156,8 +165,8 @@ export default async function ProductPage({ params }: Props) {
           <p className="eyebrow">Firecase</p>
           <h1 className="h-display mt-4 text-3xl leading-[1.02] sm:text-5xl">{name}</h1>
           <div className="mt-5 flex items-baseline gap-3">
-            <span className={`font-mono text-2xl tabular-nums ${p.compareCents ? 'text-flame-2' : ''}`}>{money(p.priceCents, locale)}</span>
-            {p.compareCents && <span className="text-mute line-through tabular-nums">{money(p.compareCents, locale)}</span>}
+            <span className={`font-mono text-2xl tabular-nums ${p.compareCents ? 'text-flame-2' : ''}`}>{show(p.priceCents)}</span>
+            {p.compareCents && <span className="text-mute line-through tabular-nums">{show(p.compareCents)}</span>}
           </div>
           {reviewBundle.count > 0 && (
             <a href="#recenzije" className="mt-4 inline-flex items-center gap-2">
@@ -165,8 +174,8 @@ export default async function ProductPage({ params }: Props) {
               <span className="font-mono text-xs text-mute">{formatRating(reviewBundle.average)} · {d.reviewCount(reviewBundle.count)}</span>
             </a>
           )}
-          {p.compareCents && <p className="mt-1 text-xs text-mute">{d.lowest30}: {money(lowest, locale)}</p>}
-          {quote?.separateCents != null && <p className="mt-1 text-sm text-mute">{d.setSeparate(money(quote.separateCents, locale))}</p>}
+          {p.compareCents && <p className="mt-1 text-xs text-mute">{d.lowest30}: {show(lowest)}</p>}
+          {quote?.separateCents != null && <p className="mt-1 text-sm text-mute">{d.setSeparate(money(us ? included.reduce((sum, item) => sum + (item ? price(item.priceCents) : 0), 0) : quote.separateCents, locale, m.currency))}</p>}
           {p.kind === 'set' && p.freeShipping && <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-flame">{d.setFreeShip}</p>}
           {p.kind === 'set' && p.sizeMix && <p className="mt-3 text-sm text-bone/80"><span className="text-mute">{d.setSizes}: </span>{p.sizeMix}</p>}
           {loc(p, 'short', locale) && <p className="mt-6 leading-relaxed text-bone/70">{loc(p, 'short', locale)}</p>}
@@ -191,7 +200,7 @@ export default async function ProductPage({ params }: Props) {
                       ) : (
                         <span className="min-w-0 flex-1 text-sm">{name}{colour && <span className="text-mute"> · {colour}</span>}</span>
                       )}
-                      <span className="font-mono text-sm tabular-nums">{item ? money(item.priceCents, locale) : '—'}</span>
+                      <span className="font-mono text-sm tabular-nums">{item ? show(item.priceCents) : '—'}</span>
                     </li>
                   )
                 })}

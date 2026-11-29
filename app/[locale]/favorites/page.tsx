@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { ProductCard } from '@/components/ProductCard'
 import { getUser } from '@/lib/auth'
 import { sql } from '@/lib/db'
-import { href, type Locale } from '@/lib/routes'
+import { href, type Locale, pageLocale } from '@/lib/routes'
 import { t } from '@/lib/dict'
 import type { Product } from '@/lib/types'
 import { PageHead } from '@/components/PageHead'
@@ -11,7 +11,7 @@ import { PageHead } from '@/components/PageHead'
 export const metadata: Metadata = { title: 'Favoriti · Favorites', robots: { index: false } }
 
 export default async function Favorites({ params }: { params: Promise<{ locale: string }> }) {
-  const locale = (await params).locale as Locale
+  const locale = pageLocale((await params).locale)
   const user = await getUser()
   if (!user) redirect(href(locale, 'login'))
   const d = t(locale)

@@ -1,15 +1,16 @@
 'use client'
 import Link from 'next/link'
-import { useCart } from './CartProvider'
+import { useCart, useMarket } from './CartProvider'
 import { CartLines, FreeShippingBar } from './CartLines'
 import { cartHasFreeShipping } from '@/lib/setovi'
-import { money } from '@/lib/money'
 import { href, type Locale } from '@/lib/routes'
 import { t } from '@/lib/dict'
 import { PageHead } from './PageHead'
 
 export function CartView({ locale }: { locale: Locale }) {
   const { items, subtotal, discount, shipping } = useCart()
+  const { fmt, market } = useMarket()
+  const money = (cents: number, l: string) => fmt(cents, l)
   const d = t(locale)
   const net = Math.max(0, subtotal - discount)
   const ship = cartHasFreeShipping(items) || subtotal >= shipping.freeThresholdCents ? 0 : shipping.shippingCents
@@ -29,7 +30,7 @@ export function CartView({ locale }: { locale: Locale }) {
             <FreeShippingBar locale={locale} />
             <div className="flex justify-between text-sm"><span className="text-mute">{d.subtotal}</span><span className="tabular-nums">{money(subtotal, locale)}</span></div>
             {discount > 0 && <div className="flex justify-between text-sm"><span className="text-mute">{d.discount}</span><span className="tabular-nums">{money(-discount, locale)}</span></div>}
-            <div className="flex justify-between text-sm"><span className="text-mute">{d.shipping} (HR)</span><span className="tabular-nums">{ship ? money(ship, locale) : d.free}</span></div>
+            <div className="flex justify-between text-sm"><span className="text-mute">{d.shipping} ({market.id === 'us' ? 'US' : 'HR'})</span><span className="tabular-nums">{ship ? money(ship, locale) : d.free}</span></div>
             <div className="flex justify-between border-t border-line pt-4 font-medium"><span>{d.total}</span><span className="tabular-nums">{money(subtotal - discount + ship, locale)}</span></div>
             <Link href={href(locale, 'checkout')} className="btn w-full">{d.goToCheckout}</Link>
           </aside>

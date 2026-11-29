@@ -5,7 +5,7 @@ import { PageHead } from '@/components/PageHead'
 import { LegalToc } from '@/components/LegalToc'
 import { SELLER } from '@/lib/config'
 import { t } from '@/lib/dict'
-import { href } from '@/lib/routes'
+import { href, pageLocale } from '@/lib/routes'
 
 const TITLE = 'Pravila nagradnog natječaja'
 
@@ -20,7 +20,7 @@ function TikTok() {
 type Props = { params: Promise<{ locale: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params
+  const locale = pageLocale((await params).locale)
   if (locale !== 'hr') return {}
   const canonical = href('hr', 'contest')
   return {
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ContestRulesPage({ params }: Props) {
-  const { locale } = await params
+  const locale = pageLocale((await params).locale)
   if (locale !== 'hr') notFound()
   const home = href('hr', 'home')
   return (

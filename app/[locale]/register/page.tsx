@@ -2,13 +2,13 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { AuthShell } from '@/components/AuthShell'
 import { EmailCodeAuth } from '@/components/EmailCodeAuth'
-import { href, type Locale } from '@/lib/routes'
+import { href, type Locale, pageLocale } from '@/lib/routes'
 import { t } from '@/lib/dict'
 
 export const metadata: Metadata = { title: 'Registracija · Sign up', robots: { index: false } }
 
 export default async function Register({ params }: { params: Promise<{ locale: string }> }) {
-  const locale = (await params).locale as Locale
+  const locale = pageLocale((await params).locale)
   const d = t(locale)
   return (
     <AuthShell title={d.createAccount}>

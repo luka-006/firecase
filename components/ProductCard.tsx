@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { money } from '@/lib/money'
+import { Price } from './Price'
 import { href, type Locale } from '@/lib/routes'
 import { loc, type Product } from '@/lib/types'
 import { t } from '@/lib/dict'
@@ -32,8 +32,8 @@ export function ProductCard({ p, locale, priority, delay = 0 }: { p: Product; lo
       <div className="mt-4 flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
         <h3 className="h-display min-w-0 text-sm leading-tight [overflow-wrap:anywhere] transition-colors group-hover:text-flame sm:text-base">{name}</h3>
         <div className="flex shrink-0 flex-wrap items-baseline gap-x-2 self-start font-mono text-sm tabular-nums">
-          <span className={`whitespace-nowrap ${p.compareCents ? 'text-flame-2' : ''}`}>{money(p.priceCents, locale)}</span>
-          {p.compareCents && <span className="whitespace-nowrap text-xs text-mute line-through">{money(p.compareCents, locale)}</span>}
+          <span className={`whitespace-nowrap ${p.compareCents ? 'text-flame-2' : ''}`}><Price eur={p.priceCents} locale={locale} /></span>
+          {p.compareCents && <span className="whitespace-nowrap text-xs text-mute line-through"><Price eur={p.compareCents} locale={locale} /></span>}
         </div>
       </div>
       {p.kind === 'set'

@@ -2,7 +2,7 @@
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { money } from '@/lib/money'
+import { Price } from './Price'
 import type { Locale } from '@/lib/routes'
 import { t } from '@/lib/dict'
 
@@ -85,7 +85,7 @@ export function UpsellPopup({
                     {p.image && <Image src={p.image} alt="" fill sizes="180px" className="object-cover" />}
                   </span>
                   <span className="mt-2 block min-w-0 text-sm leading-tight [overflow-wrap:anywhere]">{name}</span>
-                  <span className="mt-1 block whitespace-nowrap font-mono text-sm tabular-nums">{money(p.priceCents, locale)}</span>
+                  <span className="mt-1 block whitespace-nowrap font-mono text-sm tabular-nums"><Price eur={p.priceCents} locale={locale} /></span>
                   <button type="button" className="btn btn-sm mt-3 w-full min-w-0 whitespace-normal px-2 text-center leading-tight" onClick={() => onAdd(p)}>
                     {d.upsellAdd}
                   </button>

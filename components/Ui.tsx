@@ -32,7 +32,8 @@ function clearGACookies() {
 }
 
 // Obavijest o kolačićima; Google Analytics se učitava samo uz privolu
-export function CookieNotice({ locale }: { locale: Locale }) {
+/** `ads`: the US shop with the Meta Pixel, so the notice asks for consent even without Google Analytics. */
+export function CookieNotice({ locale, ads = false }: { locale: Locale; ads?: boolean }) {
   const [show, setShow] = useState(false)
   const d = t(locale)
   useEffect(() => {
@@ -46,18 +47,20 @@ export function CookieNotice({ locale }: { locale: Locale }) {
   }, [])
   const choose = (v: 'all' | 'necessary') => {
     try { localStorage.setItem(CONSENT_KEY, v) } catch {}
-    if (v === 'all') loadGA()
-    else clearGACookies()
+    if (v === 'all') {
+      loadGA()
+      window.dispatchEvent(new Event('fc:consent-all'))
+    } else clearGACookies()
     setShow(false)
   }
   if (!show) return null
   return (
     <div role="dialog" aria-label={d.cookieSettings} data-cookie-notice className="sheet-in fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink px-5 py-4 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:max-w-sm sm:border sm:p-5">
       <p className="text-xs leading-relaxed text-bone/70">
-        {GA_ID ? d.cookieText : d.cookieTextBasic} <Link href={href(locale, 'cookies')} className="link">{d.more}</Link>
+        {ads ? d.cookieTextAds : GA_ID ? d.cookieText : d.cookieTextBasic} <Link href={href(locale, 'cookies')} className="link">{d.more}</Link>
       </p>
       <div className="mt-3 flex shrink-0 gap-2 sm:mt-4">
-        {GA_ID ? (
+        {GA_ID || ads ? (
           <>
             <button onClick={() => choose('necessary')} className="btn-ghost btn-sm">{d.rejectAll}</button>
             <button onClick={() => choose('all')} className="btn btn-sm">{d.acceptAll}</button>

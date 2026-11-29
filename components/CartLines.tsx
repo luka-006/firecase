@@ -1,22 +1,22 @@
 'use client'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useCart, type CartItem } from './CartProvider'
+import { useCart, useMarket, type CartItem } from './CartProvider'
 import { MinusIcon, PlusIcon, XIcon } from './icons'
 import { cartHasFreeShipping } from '@/lib/setovi'
-import { money } from '@/lib/money'
 import { href, type Locale } from '@/lib/routes'
 import { t } from '@/lib/dict'
 
 export function FreeShippingBar({ locale }: { locale: Locale }) {
   const { items, subtotal, shipping } = useCart()
+  const { fmt } = useMarket()
   const d = t(locale)
   const waived = cartHasFreeShipping(items)
   const left = waived ? 0 : shipping.freeThresholdCents - subtotal
   const pct = waived || shipping.freeThresholdCents <= 0 ? 100 : Math.min(100, (subtotal / shipping.freeThresholdCents) * 100)
   return (
     <div>
-      <p className="mb-2 text-xs text-mute">{left > 0 ? d.freeLeft(money(left, locale)) : d.freeReached}</p>
+      <p className="mb-2 text-xs text-mute">{left > 0 ? d.freeLeft(fmt(left, locale)) : d.freeReached}</p>
       <div className="h-1 overflow-hidden rounded-none bg-line">
         <div className="h-full rounded-none bg-gradient-to-r from-flame to-flame-2 transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
       </div>
@@ -61,6 +61,7 @@ export function SetThumb({ item }: { item: CartItem }) {
 
 export function CartLines({ locale, compact }: { locale: Locale; compact?: boolean }) {
   const { items, setQty, remove, setOpen } = useCart()
+  const { price, fmt } = useMarket()
   const d = t(locale)
   return (
     <ul className="divide-y divide-line">
@@ -85,7 +86,7 @@ export function CartLines({ locale, compact }: { locale: Locale; compact?: boole
                 <span className="w-6 overflow-hidden text-center text-sm tabular-nums"><span key={i.qty} className="tick">{i.qty}</span></span>
                 <button onClick={() => setQty(i.key, i.qty + 1)} className="p-2 text-mute hover:text-bone" aria-label="+"><PlusIcon className="size-3.5" /></button>
               </div>
-              <p className="text-sm tabular-nums">{money(i.priceCents * i.qty, locale)}</p>
+              <p className="text-sm tabular-nums">{fmt(price(i.priceCents) * i.qty, locale)}</p>
             </div>
           </div>
         </li>

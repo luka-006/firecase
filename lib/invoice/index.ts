@@ -55,6 +55,7 @@ function invoiceDataFromOrder(order: Order, storno?: Invoice): InvoiceData {
     seqMode: 'P',
     locale: order.locale,
     stornoOfNumber: storno?.number,
+    currency: storno ? storno.data.currency ?? 'eur' : order.currency ?? 'eur',
   }
 }
 
@@ -96,6 +97,7 @@ async function persistSoloResult(tx: postgres.TransactionSql, fresh: Invoice, so
       solo_id = ${solo.id},
       solo_number = ${solo.brojRacuna},
       solo_pdf_url = ${solo.pdf || null},
+      data = data || ${sp.json((solo.extra ?? {}) as never)},
       number = ${nextNumber},
       seq = ${seq},
       jir = ${solo.jir || null},
@@ -116,6 +118,7 @@ async function persistSoloResult(tx: postgres.TransactionSql, fresh: Invoice, so
       solo_id = ${solo.id},
       solo_number = ${solo.brojRacuna},
       solo_pdf_url = ${solo.pdf || null},
+      data = data || ${tx.json((solo.extra ?? {}) as never)},
       seq = ${placeholder},
       jir = ${solo.jir || null},
       zki = ${solo.zki || null},

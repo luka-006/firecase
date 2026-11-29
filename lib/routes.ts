@@ -2,6 +2,15 @@ export const LOCALES = ['hr', 'en'] as const
 export type Locale = (typeof LOCALES)[number]
 export const isLocale = (v: string): v is Locale => (LOCALES as readonly string[]).includes(v)
 
+/**
+ * The [locale] folder also serves "us": the English shop in dollars (see lib/market.ts).
+ * Public URLs never show it; proxy.ts rewrites /en/... to /us/... for the US market.
+ */
+export const PAGE_SEGMENTS = ['hr', 'en', 'us'] as const
+export const isPageSegment = (v: string) => (PAGE_SEGMENTS as readonly string[]).includes(v)
+/** Text language of a page segment: "us" is English. */
+export const pageLocale = (segment: string): Locale => (segment === 'us' ? 'en' : isLocale(segment) ? segment : 'hr')
+
 // internal = putanja pod app/[locale]/..., hr/en = javni URL segment
 export const ROUTES = {
   home: { internal: '', hr: '', en: '' },
@@ -48,7 +57,8 @@ export function href(locale: Locale, key: RouteKey, param?: string, query?: stri
 export function toInternal(pathname: string): string {
   const parts = pathname.split('/').filter(Boolean)
   let locale: Locale = 'hr'
-  if (parts[0] === 'en') {
+  // "us" is the internal English shop in dollars; it is read as English.
+  if (parts[0] === 'en' || parts[0] === 'us') {
     locale = 'en'
     parts.shift()
   }
@@ -63,7 +73,7 @@ export function toInternal(pathname: string): string {
 // Interna putanja (/hr/shop, /en/legal/terms) -> javni URL za zadani locale
 export function hrefFromInternal(internalPath: string, locale: Locale): string {
   const parts = internalPath.split('/').filter(Boolean)
-  if (parts[0] === 'hr' || parts[0] === 'en') parts.shift()
+  if (parts[0] === 'hr' || parts[0] === 'en' || parts[0] === 'us') parts.shift()
   if (parts.length === 0) return href(locale, 'home')
   if (parts[0] === 'legal' && parts[1]) {
     const entry = Object.entries(ROUTES).find(([, r]) => r.internal === `legal/${parts[1]}`)

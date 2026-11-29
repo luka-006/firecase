@@ -568,11 +568,21 @@ export async function saveSettingsAction(_: State, f: FormData): Promise<State> 
   const threshold = cents(str(f, 'threshold'))
   const eu = cents(str(f, 'euShipping'))
   if (shipping === null || threshold === null || eu === null) return { error: 'Neispravni iznosi.' }
+  const usShipping = cents(str(f, 'usShipping'))
+  const usThreshold = cents(str(f, 'usThreshold'))
+  const usdRate = Number(str(f, 'usdRate').replace(',', '.'))
+  if (usShipping === null || usThreshold === null) return { error: 'Neispravni iznosi za SAD.' }
+  if (!Number.isFinite(usdRate) || usdRate < 0.5 || usdRate > 3) return { error: 'Tečaj USD/EUR mora biti između 0,5 i 3 (npr. 1,10).' }
   const s: Settings = {
     shippingCents: shipping, freeThresholdCents: threshold, shipEu: f.get('shipEu') === 'on', euShippingCents: eu,
     deliveryHr: str(f, 'deliveryHr'), deliveryEn: str(f, 'deliveryEn'),
     announcementHr: str(f, 'announcementHr'), announcementEn: str(f, 'announcementEn'),
     autoAcceptProposals: f.get('autoAcceptProposals') === 'on',
+    shipUs: f.get('shipUs') === 'on',
+    usdRate: Math.round(usdRate * 10000) / 10000,
+    usShippingCents: usShipping,
+    usFreeThresholdCents: usThreshold,
+    deliveryUs: str(f, 'deliveryUs') || '7–14 days',
   }
   try {
     await saveSettings(s)

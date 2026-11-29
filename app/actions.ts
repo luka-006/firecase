@@ -1,7 +1,7 @@
 'use server'
 import crypto from 'node:crypto'
 import bcrypt from 'bcryptjs'
-import { headers } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { sql } from '@/lib/db'
@@ -27,6 +27,8 @@ import { newPublicId } from '@/lib/orders'
 import { sendPasswordReset } from '@/lib/mail'
 import { EU_COUNTRIES, SITE_URL, STRIPE_STATEMENT_DESCRIPTOR } from '@/lib/config'
 import type { OrderComponent, OrderItem } from '@/lib/types'
+import { EU_MARKET, marketCents, usMarket } from '@/lib/market'
+import { isUsState, isUsZip } from '@/lib/us-states'
 
 type State = { error?: string; ok?: string } | null
 
@@ -88,13 +90,22 @@ export async function startCheckout(_: State, f: FormData): Promise<State> {
     name: str(f, 'name'), email: str(f, 'email').toLowerCase(), phone: str(f, 'phone', 40),
     address: str(f, 'address'), city: str(f, 'city', 100), postal: str(f, 'postal', 20),
     country: str(f, 'country', 2).toUpperCase() || 'HR', note: str(f, 'note', 1000),
+    region: str(f, 'region', 2).toUpperCase(),
   }
   if (!c.name || !c.address || !c.city || !c.postal || !c.phone || !z.email().safeParse(c.email).success) return { error: d.errors.required }
   if (f.get('terms') !== 'on') return { error: d.errors.terms }
 
   const s = await getSettingsFresh()
-  const allowed = s.shipEu ? EU_COUNTRIES : ['HR']
+  // A US address is the US shop: dollars and US delivery, only while it is switched on in admin.
+  const us = c.country === 'US'
+  const allowed = us ? (s.shipUs ? ['US'] : []) : s.shipEu ? EU_COUNTRIES : ['HR']
   if (!allowed.includes(c.country)) return { error: d.errors.country }
+  if (us && (!isUsState(c.region) || !isUsZip(c.postal))) return { error: d.errors.usAddress }
+  if (!us) c.region = ''
+  const market = us ? usMarket(s.usdRate) : EU_MARKET
+  const currency = market.currency
+  /** Stored euro prices in the order's currency. Line by line, the same way the shop shows them. */
+  const px = (eurCents: number) => marketCents(eurCents, market)
 
   const plain = cart.filter((line) => !line.parts?.length)
   const partIds = cart.flatMap((line) => (line.parts ?? []).map((part) => part.id))
@@ -138,7 +149,7 @@ export async function startCheckout(_: State, f: FormData): Promise<State> {
       items.push({
         productId: 0, slug: '',
         name: `${d.buildName} (${d.buildCount(quote.count)})`,
-        variant: '', qty: line.qty, unitCents: quote.totalCents, image: components[0]?.image,
+        variant: '', qty: line.qty, unitCents: px(quote.totalCents), image: components[0]?.image,
         supplierUrl: '', supplierOption: '', supplierSku: '', supplierNote: '',
         costCents: costKnown ? components.reduce((sum, part) => sum + (part.costCents ?? 0), 0) : null,
         components,
@@ -171,7 +182,7 @@ export async function startCheckout(_: State, f: FormData): Promise<State> {
       name: locale === 'en' && p.nameEn ? p.nameEn : p.nameHr,
       variant: v ? (locale === 'en' && v.en ? v.en : v.hr) : '',
       variantIndex: line.vi >= 0 ? line.vi : undefined,
-      qty: line.qty, unitCents: p.priceCents, image: p.images[0],
+      qty: line.qty, unitCents: px(p.priceCents), image: p.images[0],
       supplierUrl: p.supplierUrl || '', supplierOption: v?.sup ?? '',
       supplierSku: v?.supplierSku ?? '', supplierNote: v?.supplierNote ?? '',
       costCents,
@@ -196,6 +207,19 @@ export async function startCheckout(_: State, f: FormData): Promise<State> {
   // A ready set with free delivery, or a built set big enough for it (8 cases and more).
   const freeShip = cart.some((line) => (line.parts?.length ? builtSetFreeShipping(line.parts.length) : products.find((p) => p.id === line.id)?.freeShipping))
   const priced = priceOrder(subtotal, qty, f.get('upsell') === '1', c.country, s, promo?.ok ? promo.percent : 0, freeShip)
+  // Browser ids for Meta's server-side Purchase event (US shop only, where the pixel runs).
+  let metaAttribution: Record<string, string> | null = null
+  if (us) {
+    const jar = await cookies()
+    const h = await headers()
+    metaAttribution = Object.fromEntries(Object.entries({
+      fbp: jar.get('_fbp')?.value ?? '',
+      fbc: jar.get('_fbc')?.value ?? '',
+      ip: clientIpFromHeaders(h) ?? '',
+      ua: (h.get('user-agent') ?? '').slice(0, 400),
+      consent: str(f, 'consent', 12),
+    }).filter(([, v]) => v))
+  }
   const discount = priced.discountCents
   const shipping = priced.shippingCents
   const total = priced.totalCents
@@ -217,6 +241,8 @@ export async function startCheckout(_: State, f: FormData): Promise<State> {
       const [row] = await sql<{ id: number; orderNumber: number }[]>`insert into orders ${sql({
         publicId, orderNumber, userId: user?.id ?? null, ...c, items: sql.json(items as never),
         subtotalCents: subtotal, discountCents: discount, shippingCents: shipping, totalCents: total, locale,
+        currency, usdRate: us ? market.usdRate : null,
+        metaAttribution: metaAttribution ? sql.json(metaAttribution) : null,
         discountCodeId: promo?.ok ? promo.id : null,
         promoCode: promo?.ok ? promo.code : '',
         promoDiscountCents: priced.promoDiscountCents,
@@ -255,7 +281,7 @@ export async function startCheckout(_: State, f: FormData): Promise<State> {
       },
       line_items: items.map((i) => ({
         quantity: i.qty,
-        price_data: { currency: 'eur', unit_amount: i.unitCents, product_data: { name: stripeLineName(i) } },
+        price_data: { currency, unit_amount: i.unitCents, product_data: { name: stripeLineName(i) } },
       })),
       ...(discount > 0
         ? {
@@ -263,7 +289,7 @@ export async function startCheckout(_: State, f: FormData): Promise<State> {
               coupon: (
                 await st.coupons.create({
                   amount_off: discount,
-                  currency: 'eur',
+                  currency,
                   duration: 'once',
                   max_redemptions: 1,
                   name: stripeCouponName(
@@ -283,7 +309,7 @@ export async function startCheckout(_: State, f: FormData): Promise<State> {
             shipping_options: [{
               shipping_rate_data: {
                 type: 'fixed_amount' as const,
-                fixed_amount: { amount: shipping, currency: 'eur' },
+                fixed_amount: { amount: shipping, currency },
                 display_name: d.shipping,
               },
             }],

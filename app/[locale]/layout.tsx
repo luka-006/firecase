@@ -7,7 +7,9 @@ import { Footer } from '@/components/Footer'
 import { CartProvider } from '@/components/CartProvider'
 import { CartDrawer } from '@/components/CartDrawer'
 import { CookieNotice } from '@/components/Ui'
-import { isLocale, LOCALES, type Locale } from '@/lib/routes'
+import { isPageSegment, pageLocale, PAGE_SEGMENTS, type Locale } from '@/lib/routes'
+import { marketFor } from '@/lib/market'
+import { MetaPixel } from '@/components/MetaPixel'
 import { getSettings } from '@/lib/settings'
 import { getActiveProducts } from '@/lib/products'
 import { catalogueEngravers } from '@/lib/engrave'
@@ -19,14 +21,16 @@ import { baseOpenGraph, siteDescription } from '@/lib/seo'
 export const viewport: Viewport = { themeColor: '#0a0a0a', colorScheme: 'dark' }
 
 export function generateStaticParams() {
-  return LOCALES.map((locale) => ({ locale }))
+  return PAGE_SEGMENTS.map((locale) => ({ locale }))
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
-  const { locale } = await params
+  const { locale: segment } = await params
+  const locale = pageLocale(segment)
   const en = locale === 'en'
   const s = await getSettings()
-  const amount = euros(s.freeThresholdCents, en ? 'en' : 'hr')
+  const m = marketFor(segment, s)
+  const amount = m.currency === 'usd' ? euros(s.usFreeThresholdCents, 'en', 'usd') : euros(s.freeThresholdCents, en ? 'en' : 'hr')
   return {
     metadataBase: new URL(SITE_URL),
     title: { default: en ? 'Firecase – Lighter cases' : 'Firecase – Futrole za upaljače', template: '%s | Firecase' },
@@ -40,11 +44,16 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
-  const { locale: l } = await params
-  if (!isLocale(l)) notFound()
-  const locale: Locale = l
+  const { locale: segment } = await params
+  if (!isPageSegment(segment)) notFound()
+  const locale: Locale = pageLocale(segment)
   const s = await getSettings()
-  const announcement = (locale === 'en' ? s.announcementEn : s.announcementHr) || t(locale).freeOver(euros(s.freeThresholdCents, locale))
+  const market = marketFor(segment, s)
+  const us = market.id === 'us'
+  // The US shop has its own free-delivery amount in dollars; a custom announcement there would talk about euros.
+  const announcement = us
+    ? t(locale).freeOver(euros(s.usFreeThresholdCents, locale, 'usd'))
+    : (locale === 'en' ? s.announcementEn : s.announcementHr) || t(locale).freeOver(euros(s.freeThresholdCents, locale))
   // The Engraver link shows only while an engraving case is published.
   const engraver = catalogueEngravers(await getActiveProducts()).length > 0
   return (
@@ -55,14 +64,18 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         <link rel="preload" href="/fonts/archivo-latin-expanded.woff2" as="font" type="font/woff2" crossOrigin="" />
       </head>
       <body className="min-h-svh">
-        <CartProvider shipping={{ shippingCents: s.shippingCents, freeThresholdCents: s.freeThresholdCents }}>
+        <CartProvider
+          market={market}
+          shipping={us ? { shippingCents: s.usShippingCents, freeThresholdCents: s.usFreeThresholdCents } : { shippingCents: s.shippingCents, freeThresholdCents: s.freeThresholdCents }}
+        >
           <Header locale={locale} announcement={announcement} engraver={engraver} />
           {children}
-          <Footer locale={locale} engraver={engraver} />
+          <Footer locale={locale} engraver={engraver} market={s.shipUs && locale === 'en' ? market.id : null} />
           <CartDrawer locale={locale} />
-          <CookieNotice locale={locale} />
+          <CookieNotice locale={locale} ads={us && !!process.env.META_PIXEL_ID} />
         </CartProvider>
         <Analytics />
+        {us && process.env.META_PIXEL_ID ? <MetaPixel pixelId={process.env.META_PIXEL_ID} /> : null}
       </body>
     </html>
   )

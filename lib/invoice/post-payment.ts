@@ -19,7 +19,7 @@ export async function sendOrderConfirmationIfNeeded(order: Order) {
     where id = ${order.id} and confirmation_email_sent_at is null returning id`
   if (!claimed.length) return
   const settings = await getSettingsFresh()
-  const delivery = order.locale === 'en' ? settings.deliveryEn : settings.deliveryHr
+  const delivery = order.currency === 'usd' ? settings.deliveryUs : order.locale === 'en' ? settings.deliveryEn : settings.deliveryHr
   const confirmResult = await sendOrderConfirmation(order, delivery || undefined)
   if (!confirmResult.ok) {
     await logConfirmationEmail(order.id, { ok: false, error: confirmResult.error })

@@ -21,7 +21,7 @@ export default async function Dashboard() {
     const [r] = await sql<typeof st[]>`select
       (select count(*)::int from orders where status = 'paid' and btrim(supplier_order) = '') as todo,
       (select count(*)::int from orders where status = 'paid' and btrim(supplier_order) <> '') as ordered,
-      (select coalesce(sum(total_cents), 0)::int from orders where status in ('paid','shipped','delivered') and paid_at >= date_trunc('month', now())) as month,
+      (select coalesce(sum(case when currency = 'usd' and usd_rate > 0 then round(total_cents / usd_rate) else total_cents end), 0)::int from orders where status in ('paid','shipped','delivered') and paid_at >= date_trunc('month', now())) as month,
       (select count(*)::int from orders where status in ('paid','shipped','delivered') and paid_at >= date_trunc('month', now())) as month_count,
       (select count(*)::int from invoices where fiscal_status = 'pending') as fiscal_pending,
       (select count(*)::int from reviews where status = 'pending') as reviews_pending`
@@ -32,7 +32,12 @@ export default async function Dashboard() {
     dbError = e
   }
   // Zarada ovaj mjesec: samo stavke kojima je poznata nabavna cijena
-  const profit = monthOrders.reduce((a, o) => a + o.totalCents - (Math.round(o.totalCents * 0.015) + 25) - o.items.reduce((b, i) => b + (i.costCents ?? 0) * i.qty, 0), 0)
+  // US orders count in euros at the rate their prices used (approximate), with the higher card fee.
+  const profit = monthOrders.reduce((a, o) => {
+    const usd = o.currency === 'usd' && !!o.usdRate
+    const eur = usd ? Math.round(o.totalCents / (o.usdRate as number)) : o.totalCents
+    return a + eur - (Math.round(eur * (usd ? 0.0525 : 0.015)) + 25) - o.items.reduce((b, i) => b + (i.costCents ?? 0) * i.qty, 0)
+  }, 0)
   const missing = [
     !process.env.STRIPE_SECRET_KEY && 'Stripe (STRIPE_SECRET_KEY) – bez toga nema plaćanja',
     !process.env.STRIPE_WEBHOOK_SECRET && 'Stripe webhook (STRIPE_WEBHOOK_SECRET)',

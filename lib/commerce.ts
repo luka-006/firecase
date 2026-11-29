@@ -44,7 +44,7 @@ export function priceOrder(
   qty: number,
   upsell: boolean,
   country: string,
-  settings: { shippingCents: number; freeThresholdCents: number; euShippingCents: number },
+  settings: { shippingCents: number; freeThresholdCents: number; euShippingCents: number; usShippingCents?: number; usFreeThresholdCents?: number },
   promoPercent = 0,
   freeShipping = false,
 ) {
@@ -59,6 +59,8 @@ export function priceOrder(
     ? 0
     : country === 'HR'
       ? hrShippingCents(subtotalCents, settings.shippingCents, settings.freeThresholdCents)
-      : settings.euShippingCents
+      : country === 'US'
+        ? hrShippingCents(subtotalCents, settings.usShippingCents ?? 0, settings.usFreeThresholdCents ?? 0)
+        : settings.euShippingCents
   return { upsellDiscountCents, promoDiscountCents, discountCents, shippingCents, totalCents: net + shippingCents }
 }

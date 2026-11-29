@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { money } from '@/lib/money'
+import { Price } from './Price'
 import { href, type Locale } from '@/lib/routes'
 import { loc, type Product } from '@/lib/types'
 
@@ -22,7 +22,7 @@ export function ProductMarquee({ products, locale }: { products: Product[]; loca
             )}
           </span>
           <span className="mt-3 block min-w-0 h-display text-sm leading-tight [overflow-wrap:anywhere]">{name}</span>
-          <span className="mt-1 block whitespace-nowrap font-mono text-sm tabular-nums">{money(p.priceCents, locale)}</span>
+          <span className="mt-1 block whitespace-nowrap font-mono text-sm tabular-nums"><Price eur={p.priceCents} locale={locale} /></span>
         </Link>
       )
     })

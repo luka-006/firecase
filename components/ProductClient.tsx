@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
-import { useCart } from './CartProvider'
+import { useCart, useMarket } from './CartProvider'
+import { pixelTrack } from '@/lib/meta-pixel'
 import { addToSetDraft, useSetDraft } from './SetDraft'
 import { SetLadder } from './SetLadder'
 import { BUILD_SET_MIN, BUILD_SET_TIERS } from '@/lib/set-builder'
@@ -213,6 +214,15 @@ export function BuyBox({ locale, product, previewAside, onEngraving, setOnly, se
   useEffect(() => {
     onEngraving?.({ text: engravingShown, font: engravingFont, metal: engravingMetal })
   }, [onEngraving, engravingShown, engravingFont, engravingMetal])
+  const { price, market } = useMarket()
+  useEffect(() => {
+    pixelTrack('ViewContent', {
+      content_ids: [String(product.id)],
+      content_type: 'product',
+      value: price(product.priceCents) / 100,
+      currency: market.currency.toUpperCase(),
+    })
+  }, [product.id, product.priceCents, price, market.currency])
   const tracked = optionStock(stocked, vi)
   const inCart = items.filter((i) => i.id === product.id && i.vi === vi).reduce((sum, i) => sum + i.qty, 0)
   const room = tracked === null ? null : Math.max(0, tracked - inCart)

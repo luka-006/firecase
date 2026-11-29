@@ -40,7 +40,7 @@ const hr: Record<LegalDoc, Doc> = {
 
         <h2>2. Proizvodi i cijene</h2>
         <p>Proizvodi su opisani i prikazani što je točnije moguće. Boje na fotografijama mogu se neznatno razlikovati od stvarnih zbog postavki zaslona.</p>
-        <p>Sve cijene iskazane su u eurima (EUR) i konačne su. {SELLER.vatNoteHr}</p>
+        <p>Sve cijene iskazane su u eurima (EUR) i konačne su{s.shipUs ? '; u američkoj trgovini cijene su u američkim dolarima (USD)' : ''}. {SELLER.vatNoteHr}</p>
         <p>Troškovi dostave prikazuju se prije potvrde narudžbe. Kod sniženja uz sniženu cijenu navodi se i najniža cijena proizvoda u razdoblju od 30 dana prije sniženja. Za narudžbu vrijedi cijena važeća u trenutku slanja narudžbe. U slučaju očite pogreške u cijeni prodavatelj će kupca obavijestiti, a kupac može odustati od narudžbe uz povrat cjelokupnog plaćenog iznosa.</p>
 
         <h2>3. Narudžba i sklapanje ugovora</h2>
@@ -57,7 +57,7 @@ const hr: Record<LegalDoc, Doc> = {
         <p>Iznos narudžbe tereti se u trenutku narudžbe. Račun se izdaje u elektroničkom obliku i dostavlja na e-mail kupca.</p>
 
         <h2>5. Dostava</h2>
-        <p>Dostava je moguća na adrese u Republici Hrvatskoj{s.shipEu ? ' te u države članice Europske unije navedene u blagajni' : ''}. Cijena dostave unutar Hrvatske iznosi {money(s.shippingCents, locale)}. Besplatna dostava za narudžbe od {euros(s.freeThresholdCents, locale)}, računa se prije popusta. Setovi označeni besplatnom dostavom šalju se bez naknade za dostavu.{FREE_SET_MIN ? ` Set koji kupac sam složi od ${FREE_SET_MIN} ili više futrola također se šalje bez naknade za dostavu.` : ''}{s.shipEu ? ` Dostava u ostale države EU iznosi ${money(s.euShippingCents, locale)}.` : ''}</p>
+        <p>Dostava je moguća na adrese u Republici Hrvatskoj{s.shipEu ? ' te u države članice Europske unije navedene u blagajni' : ''}. Cijena dostave unutar Hrvatske iznosi {money(s.shippingCents, locale)}. Besplatna dostava za narudžbe od {euros(s.freeThresholdCents, locale)}, računa se prije popusta. Setovi označeni besplatnom dostavom šalju se bez naknade za dostavu.{FREE_SET_MIN ? ` Set koji kupac sam složi od ${FREE_SET_MIN} ili više futrola također se šalje bez naknade za dostavu.` : ''}{s.shipEu ? ` Dostava u ostale države EU iznosi ${money(s.euShippingCents, locale)}.` : ''}{s.shipUs ? ` Dostava u SAD moguća je iz američke trgovine s cijenama u dolarima: dostava ${money(s.usShippingCents, locale, 'usd')}, besplatna za narudžbe od ${euros(s.usFreeThresholdCents, locale, 'usd')}, očekivani rok ${s.deliveryUs}. Američku carinu plaćamo mi i uključena je u cijenu.` : ''}</p>
         <p>Očekivani rok dostave je {s.deliveryHr}. Prodavatelj će robu isporučiti najkasnije u roku od 30 dana od sklapanja ugovora. Ako to ne bude moguće, kupca će obavijestiti, a kupac ima pravo raskinuti ugovor i dobiti povrat plaćenog iznosa bez odgode.</p>
         <p>Rizik od propasti ili oštećenja robe prelazi na potrošača kad on ili treća osoba koju je odredio (osim prijevoznika) preuzme robu. Ako je paket vidljivo oštećen, preporučujemo da to odmah prijavite dostavljaču i javite nam se na <Mail />.</p>
 
@@ -99,7 +99,7 @@ const hr: Record<LegalDoc, Doc> = {
 
   privacy: {
     title: 'Politika privatnosti',
-    body: () => (
+    body: ({ s }) => (
       <>
         <p>Ova Politika objašnjava kako prikupljamo i obrađujemo osobne podatke u skladu s Općom uredbom o zaštiti podataka (GDPR) i Zakonom o provedbi Opće uredbe o zaštiti podataka.</p>
         <h2>1. Voditelj obrade</h2>
@@ -110,6 +110,7 @@ const hr: Record<LegalDoc, Doc> = {
           <li><b>Korisnički račun (neobavezno):</b> e-mail, lozinka (pohranjena isključivo kao kriptografski sažetak), spremljeni podaci za dostavu, favoriti.</li>
           <li><b>Komunikacija:</b> sadržaj e-mailova koje nam pošaljete (npr. prigovori, povrati).</li>
           <li><b>Tehnički podaci:</b> anonimizirani statistički podaci o posjetima (Vercel Web Analytics, bez kolačića), sigurnosni zapisi poslužitelja te, samo uz vašu privolu, podaci o korištenju stranice putem Google Analyticsa (pseudonimizirani identifikator, stranice, uređaj, približna lokacija).</li>
+          {s.shipUs ? <li><b>Oglasi (samo američka trgovina, cijene u dolarima):</b> samo uz vašu privolu, Meta Pixel i Meta Conversions API: pregledane stranice i proizvodi, košarica i kupnja, IP adresa, preglednik, identifikatori Meta kolačića te, kod kupnje, kriptografski sažeci (hash) e-pošte, telefona i adrese.</li> : null}
         </ul>
         <h2>3. Svrhe i pravne osnove</h2>
         <ul>
@@ -118,6 +119,7 @@ const hr: Record<LegalDoc, Doc> = {
           <li>Legitimni interes – sigurnost stranice, sprječavanje prijevara, anonimna statistika posjeta (čl. 6. st. 1. t. f).</li>
           <li>Korisnički račun – na vaš zahtjev, radi pružanja usluge računa (čl. 6. st. 1. t. b).</li>
           <li>Analitika putem Google Analyticsa – na temelju vaše privole (čl. 6. st. 1. t. a), koju možete povući u svakom trenutku.</li>
+          {s.shipUs ? <li>Mjerenje oglasa putem Mete u američkoj trgovini – na temelju vaše privole (čl. 6. st. 1. t. a), koju možete povući u svakom trenutku.</li> : null}
         </ul>
         <p>Ne šaljemo promotivne poruke i ne koristimo podatke za automatizirano donošenje odluka.</p>
         <h2>4. Primatelji podataka</h2>
@@ -128,6 +130,7 @@ const hr: Record<LegalDoc, Doc> = {
           <li>Stripe Payments Europe Ltd., Irska – obrada plaćanja; PayPal (Europe) S.à r.l. et Cie, S.C.A., Luksemburg – ako plaćate PayPalom.</li>
           <li>Resend Inc. (SAD) – slanje transakcijskih e-mailova (potvrde narudžbi, obavijesti o slanju, računi u privitku).</li>
           <li>Google Ireland Ltd. – uz privolu, Google Analytics.</li>
+          {s.shipUs ? <li>Meta Platforms Ireland Ltd. – uz privolu, Meta Pixel i Conversions API u američkoj trgovini.</li> : null}
           <li>Dostavna služba – ime, adresa i broj mobitela, samo da bi paket stigao na vašu adresu.</li>
           <li>Solo – izdavanje računa i fiskalizacija.</li>
           <li>Porezna uprava – podaci o računu radi fiskalizacije; knjigovodstveni servis – računi, ako ga koristimo.</li>
@@ -153,9 +156,9 @@ const hr: Record<LegalDoc, Doc> = {
 
   cookies: {
     title: 'Kolačići',
-    body: () => (
+    body: ({ s }) => (
       <>
-        <p>Kolačići su male datoteke koje stranica sprema u vaš preglednik. Nužni kolačići i lokalna pohrana potrebni su za rad stranice i za njih, sukladno Zakonu o elektroničkim komunikacijama, nije potrebna privola. Analitičke kolačiće (Google Analytics) postavljamo samo ako ih prihvatite u obavijesti o kolačićima. Ne koristimo kolačiće za oglašavanje.</p>
+        <p>Kolačići su male datoteke koje stranica sprema u vaš preglednik. Nužni kolačići i lokalna pohrana potrebni su za rad stranice i za njih, sukladno Zakonu o elektroničkim komunikacijama, nije potrebna privola. Analitičke kolačiće (Google Analytics) postavljamo samo ako ih prihvatite u obavijesti o kolačićima.{s.shipUs ? ' U američkoj trgovini (cijene u dolarima), uz istu privolu, koristimo i Meta Pixel za mjerenje oglasa.' : ' Ne koristimo kolačiće za oglašavanje.'}</p>
         <h2>Nužni</h2>
         <table>
           <thead><tr><th>Naziv</th><th>Svrha</th><th>Trajanje</th></tr></thead>
@@ -188,6 +191,7 @@ const hr: Record<LegalDoc, Doc> = {
         <ul>
           <li>Dostavljamo na adrese u Republici Hrvatskoj{s.shipEu ? ' i u države članice EU navedene u blagajni' : ''}.</li>
           <li>Cijena dostave: <b>{money(s.shippingCents, locale)}</b>. Besplatna dostava za narudžbe od <b>{euros(s.freeThresholdCents, locale)}</b>, računa se prije popusta. Setovi označeni besplatnom dostavom šalju se bez naknade za dostavu.{FREE_SET_MIN ? ` Set koji složite sami od ${FREE_SET_MIN} ili više futrola također se šalje bez naknade za dostavu.` : ''}{s.shipEu ? ` Dostava u ostale države EU: ${money(s.euShippingCents, locale)}.` : ''}</li>
+          {s.shipUs ? <li>SAD (američka trgovina, cijene u dolarima): dostava <b>{money(s.usShippingCents, locale, 'usd')}</b>, besplatna za narudžbe od <b>{euros(s.usFreeThresholdCents, locale, 'usd')}</b>, očekivani rok <b>{s.deliveryUs}</b>. Američku carinu plaćamo mi i uključena je u cijenu.</li> : null}
           <li>Očekivani rok dostave: <b>{s.deliveryHr}</b>, a najkasnije 30 dana od sklapanja ugovora.</li>
         </ul>
         <p>Za sva pitanja o dostavi pišite nam na <Mail />.</p>
@@ -260,7 +264,7 @@ const en: Record<LegalDoc, Doc> = {
 
         <h2>2. Products and prices</h2>
         <p>Products are described and shown as accurately as possible. Colours may differ slightly depending on your screen.</p>
-        <p>All prices are in euro (EUR) and are final. {SELLER.vatNoteEn}</p>
+        <p>All prices are in euro (EUR) and are final{s.shipUs ? '; in the US store, prices are in US dollars (USD)' : ''}. {SELLER.vatNoteEn}</p>
         <p>Shipping costs are shown before the order is confirmed. For discounted products, the lowest price in the 30 days before the discount is also shown. The price valid at the time of the order applies. In case of an obvious pricing error, we will inform the buyer, who may cancel the order with a full refund.</p>
 
         <h2>3. Ordering and conclusion of the contract</h2>
@@ -276,7 +280,7 @@ const en: Record<LegalDoc, Doc> = {
         <p>Payments are processed by Stripe (Stripe Payments Europe Ltd., Ireland): credit and debit cards (Visa, Mastercard, Maestro and others), Apple Pay, Google Pay and PayPal. Availability may depend on your device and browser. Card details are entered directly with Stripe; the seller has no access to them. The order amount is charged when the order is placed. The invoice is issued electronically and sent by email.</p>
 
         <h2>5. Delivery</h2>
-        <p>We deliver to addresses in Croatia{s.shipEu ? ' and to the EU member states listed at checkout' : ''}. Shipping within Croatia costs {money(s.shippingCents, locale)}. Free shipping for orders of {euros(s.freeThresholdCents, locale)}, calculated before discounts. Sets marked for free shipping are sent with no delivery charge.{FREE_SET_MIN ? ` A set the buyer builds with ${FREE_SET_MIN} or more cases also ships with no delivery charge.` : ''}{s.shipEu ? ` Shipping to other EU countries costs ${money(s.euShippingCents, locale)}.` : ''}</p>
+        <p>We deliver to addresses in Croatia{s.shipEu ? ' and to the EU member states listed at checkout' : ''}. Shipping within Croatia costs {money(s.shippingCents, locale)}. Free shipping for orders of {euros(s.freeThresholdCents, locale)}, calculated before discounts. Sets marked for free shipping are sent with no delivery charge.{FREE_SET_MIN ? ` A set the buyer builds with ${FREE_SET_MIN} or more cases also ships with no delivery charge.` : ''}{s.shipEu ? ` Shipping to other EU countries costs ${money(s.euShippingCents, locale)}.` : ''}{s.shipUs ? ` We also deliver to the United States from the US store, priced in US dollars: shipping ${money(s.usShippingCents, locale, 'usd')}, free for orders of ${euros(s.usFreeThresholdCents, locale, 'usd')}, expected delivery ${s.deliveryUs}. US import duties are paid by us and included in the price.` : ''}</p>
         <p>Expected delivery time is {s.deliveryEn}. Goods will be delivered no later than 30 days after the contract is concluded. If this is not possible, we will inform the buyer, who may terminate the contract and receive a refund without delay.</p>
         <p>The risk of loss or damage passes to the consumer when they, or a third party designated by them (other than the carrier), take possession of the goods. If a parcel is visibly damaged, please report it to the courier and contact us at <Mail />.</p>
 
@@ -317,7 +321,7 @@ const en: Record<LegalDoc, Doc> = {
 
   privacy: {
     title: 'Privacy Policy',
-    body: () => (
+    body: ({ s }) => (
       <>
         <p>This Policy explains how we collect and process personal data in accordance with the General Data Protection Regulation (GDPR) and Croatian law.</p>
         <h2>1. Controller</h2>
@@ -328,6 +332,7 @@ const en: Record<LegalDoc, Doc> = {
           <li><b>Account (optional):</b> email, password (stored only as a cryptographic hash), saved delivery details, favorites.</li>
           <li><b>Communication:</b> content of emails you send us (e.g. complaints, returns).</li>
           <li><b>Technical data:</b> anonymised visit statistics (Vercel Web Analytics, cookieless), server security logs and, only with your consent, usage data via Google Analytics (pseudonymous identifier, pages, device, approximate location).</li>
+          {s.shipUs ? <li><b>Advertising (US store only, prices in US dollars):</b> only with your consent, the Meta Pixel and Meta Conversions API: pages and products viewed, cart and purchase, IP address, browser, Meta cookie identifiers and, for a purchase, cryptographic hashes of your email, phone and address.</li> : null}
         </ul>
         <h2>3. Purposes and legal bases</h2>
         <ul>
@@ -336,6 +341,7 @@ const en: Record<LegalDoc, Doc> = {
           <li>Legitimate interest – site security, fraud prevention, anonymous visit statistics (Art. 6(1)(f)).</li>
           <li>User account – at your request, to provide the account service (Art. 6(1)(b)).</li>
           <li>Analytics via Google Analytics – based on your consent (Art. 6(1)(a)), which you may withdraw at any time.</li>
+          {s.shipUs ? <li>Ad measurement via Meta in the US store – based on your consent (Art. 6(1)(a)), which you may withdraw at any time.</li> : null}
         </ul>
         <p>We do not send marketing messages and do not use your data for automated decision-making.</p>
         <h2>4. Recipients</h2>
@@ -346,6 +352,7 @@ const en: Record<LegalDoc, Doc> = {
           <li>Stripe Payments Europe Ltd., Ireland – payment processing; PayPal (Europe) S.à r.l. et Cie, S.C.A., Luxembourg – if you pay with PayPal.</li>
           <li>Resend Inc. (USA) – transactional email (order confirmations, shipping notices, invoices as attachments).</li>
           <li>Google Ireland Ltd. – with consent, Google Analytics.</li>
+          {s.shipUs ? <li>Meta Platforms Ireland Ltd. – with consent, the Meta Pixel and Conversions API in the US store.</li> : null}
           <li>The carrier – name, address and mobile number, only so the parcel can be delivered.</li>
           <li>Solo – issuing invoices and fiscalisation.</li>
           <li>Croatian Tax Administration – invoice data for fiscalisation; our accountant – invoices, if used.</li>
@@ -371,9 +378,9 @@ const en: Record<LegalDoc, Doc> = {
 
   cookies: {
     title: 'Cookies',
-    body: () => (
+    body: ({ s }) => (
       <>
-        <p>Cookies are small files a website stores in your browser. Necessary cookies and local storage are required for the site to work and, under Croatian law, do not require consent. Analytics cookies (Google Analytics) are only set if you accept them in the cookie notice. We do not use advertising cookies.</p>
+        <p>Cookies are small files a website stores in your browser. Necessary cookies and local storage are required for the site to work and, under Croatian law, do not require consent. Analytics cookies (Google Analytics) are only set if you accept them in the cookie notice.{s.shipUs ? ' In the US store (prices in US dollars), the same consent also enables the Meta Pixel, which measures our ads.' : ' We do not use advertising cookies.'}</p>
         <h2>Necessary</h2>
         <table>
           <thead><tr><th>Name</th><th>Purpose</th><th>Duration</th></tr></thead>
@@ -393,6 +400,19 @@ const en: Record<LegalDoc, Doc> = {
             <tr><td>_ga_*</td><td>Google Analytics – session state</td><td>2 years</td></tr>
           </tbody>
         </table>
+        {s.shipUs ? (
+          <>
+            <h2>Advertising (US store, only with consent)</h2>
+            <table>
+              <thead><tr><th>Name</th><th>Purpose</th><th>Duration</th></tr></thead>
+              <tbody>
+                <tr><td>_fbp</td><td>Meta Pixel – distinguishes visitors</td><td>90 days</td></tr>
+                <tr><td>_fbc</td><td>Meta Pixel – the ad click that brought you here</td><td>90 days</td></tr>
+                <tr><td>fc_market</td><td>Remembers US or Europe delivery (necessary)</td><td>1 year</td></tr>
+              </tbody>
+            </table>
+          </>
+        ) : null}
         <p>Google Analytics is provided by Google Ireland Ltd., Ireland. You can withdraw consent at any time via the “Cookie settings” link in the footer. We also measure basic visit statistics with Vercel Web Analytics, which uses no cookies and does not identify individual visitors. At payment you are redirected to Stripe, which uses its own cookies under its privacy policy.</p>
         <p>You can delete or block cookies in your browser settings; login and cart may then not work.</p>
       </>
@@ -406,6 +426,7 @@ const en: Record<LegalDoc, Doc> = {
         <ul>
           <li>We deliver to addresses in Croatia{s.shipEu ? ' and to the EU member states listed at checkout' : ''}.</li>
           <li>Shipping: <b>{money(s.shippingCents, locale)}</b>. Free for orders of <b>{euros(s.freeThresholdCents, locale)}</b>, calculated before discounts. Sets marked for free shipping are sent with no delivery charge.{FREE_SET_MIN ? ` A set you build yourself with ${FREE_SET_MIN} or more cases also ships with no delivery charge.` : ''}{s.shipEu ? ` Other EU countries: ${money(s.euShippingCents, locale)}.` : ''}</li>
+          {s.shipUs ? <li>United States (US store, prices in US dollars): shipping <b>{money(s.usShippingCents, locale, 'usd')}</b>, free for orders of <b>{euros(s.usFreeThresholdCents, locale, 'usd')}</b>, expected delivery <b>{s.deliveryUs}</b>. US import duties are paid by us and included in the price.</li> : null}
           <li>Expected delivery time: <b>{s.deliveryEn}</b>, and no later than 30 days after the contract is concluded.</li>
         </ul>
         <p>For any delivery questions, email us at <Mail />.</p>

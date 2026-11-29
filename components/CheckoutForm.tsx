@@ -1,15 +1,16 @@
 'use client'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useActionState, useRef, useState } from 'react'
-import { useCart } from './CartProvider'
+import { useActionState, useEffect, useRef, useState } from 'react'
+import { useCart, useMarket } from './CartProvider'
 import { FreeShippingBar, SetPartsText, SetThumb } from './CartLines'
 import { UpsellPopup, type UpsellProduct } from './UpsellPopup'
 import { Field } from './Ui'
 import { lookupPromo, startCheckout } from '@/app/actions'
 import { priceOrder, UPSELL_SEEN_KEY, UPSELL_SUBTOTAL_LIMIT_CENTS } from '@/lib/commerce'
 import { cartHasFreeShipping } from '@/lib/setovi'
-import { money } from '@/lib/money'
+import { US_STATES } from '@/lib/us-states'
+import { pixelTrack } from '@/lib/meta-pixel'
 import { href, type Locale } from '@/lib/routes'
 import { t } from '@/lib/dict'
 
@@ -18,7 +19,7 @@ type Props = {
   defaults: Record<string, string>
   loggedIn: boolean
   countries: { code: string; name: string }[]
-  ship: { shippingCents: number; freeThresholdCents: number; euShippingCents: number }
+  ship: { shippingCents: number; freeThresholdCents: number; euShippingCents: number; usShippingCents: number; usFreeThresholdCents: number }
   delivery: string
   upsellProducts: UpsellProduct[]
 }
@@ -26,7 +27,14 @@ type Props = {
 export function CheckoutForm({ locale, defaults, loggedIn, countries, ship, delivery, upsellProducts }: Props) {
   const d = t(locale)
   const { items, subtotal, count, discount, add, upsell } = useCart()
-  const [country, setCountry] = useState(defaults.country || 'HR')
+  const { price, fmt, market } = useMarket()
+  // Cookie choice at checkout: a buyer who declined cookies is not sent to Meta from the server either.
+  const [consent, setConsent] = useState('')
+  useEffect(() => {
+    try { setConsent(localStorage.getItem('fc_consent') ?? '') } catch {}
+  }, [])
+  const money = (cents: number, l: string) => fmt(cents, l)
+  const [country, setCountry] = useState(countries.some((c) => c.code === defaults.country) ? defaults.country : countries[0]?.code || 'HR')
   const [state, action, pending] = useActionState(startCheckout, null)
   const [popup, setPopup] = useState(false)
   const [offerDiscount, setOfferDiscount] = useState(false)
@@ -55,7 +63,15 @@ export function CheckoutForm({ locale, defaults, loggedIn, countries, ship, deli
       sessionStorage.setItem(UPSELL_SEEN_KEY, '1')
       setOfferDiscount(subtotal < UPSELL_SUBTOTAL_LIMIT_CENTS)
       setPopup(true)
+      return
     }
+    pixelTrack('InitiateCheckout', {
+      content_ids: items.map((i) => (i.id ? String(i.id) : 'built-set')),
+      content_type: 'product',
+      num_items: count,
+      value: priced.totalCents / 100,
+      currency: market.currency.toUpperCase(),
+    })
   }
 
   if (!items.length) {
@@ -73,6 +89,7 @@ export function CheckoutForm({ locale, defaults, loggedIn, countries, ship, deli
       <input type="hidden" name="cart" value={cart} />
       <input type="hidden" name="upsell" value={upsell ? '1' : '0'} />
       <input type="hidden" name="promo" value={activePromo?.code ?? ''} />
+      <input type="hidden" name="consent" value={consent} />
       <div className="space-y-10">
         <fieldset className="space-y-4">
           <legend className="h-display mb-6 text-xl"><span className="idx mr-3 align-top">01</span>{d.contactDetails}</legend>
@@ -84,9 +101,18 @@ export function CheckoutForm({ locale, defaults, loggedIn, countries, ship, deli
           <Field label={d.name} name="name" required autoComplete="name" defaultValue={defaults.name} />
           <Field label={d.address} name="address" required autoComplete="street-address" defaultValue={defaults.address} />
           <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
-            <Field label={d.postal} name="postal" required autoComplete="postal-code" defaultValue={defaults.postal} />
+            <Field label={country === 'US' ? 'ZIP code' : d.postal} name="postal" required autoComplete="postal-code" defaultValue={defaults.postal} />
             <Field label={d.city} name="city" required autoComplete="address-level2" defaultValue={defaults.city} />
           </div>
+          {country === 'US' && (
+            <label className="block">
+              <span className="label">State *</span>
+              <select name="region" required defaultValue="" className="input" autoComplete="address-level1">
+                <option value="" disabled>Choose a state</option>
+                {US_STATES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+              </select>
+            </label>
+          )}
           <label className="block">
             <span className="label">{d.country} *</span>
             <select name="country" value={country} onChange={(e) => setCountry(e.target.value)} className="input" autoComplete="country">
@@ -118,7 +144,7 @@ export function CheckoutForm({ locale, defaults, loggedIn, countries, ship, deli
                 {i.engraving && <span className="block text-xs text-mute">{i.engraving}{i.engravingFont ? ` · Font ${i.engravingFont}` : ''}</span>}
                 <SetPartsText item={i} locale={locale} />
               </span>
-              <span className="tabular-nums">{money(i.priceCents * i.qty, locale)}</span>
+              <span className="tabular-nums">{money(price(i.priceCents) * i.qty, locale)}</span>
             </li>
           ))}
         </ul>
@@ -156,7 +182,7 @@ export function CheckoutForm({ locale, defaults, loggedIn, countries, ship, deli
           {promoError && <p role="alert" className="mt-1.5 text-xs text-red-400">{promoError}</p>}
           {activePromo && !promoError && <p className="mt-1.5 text-xs text-mute">{d.promoApplied}</p>}
         </div>
-        {country === 'HR' && <FreeShippingBar locale={locale} />}
+        {(country === 'HR' || country === 'US') && <FreeShippingBar locale={locale} />}
         <div className="space-y-2 border-t border-line pt-4 text-sm">
           <div className="flex justify-between"><span className="text-mute">{d.subtotal}</span><span className="tabular-nums">{money(subtotal, locale)}</span></div>
           {priced.upsellDiscountCents > 0 && <div className="flex justify-between"><span className="text-mute">{d.discount}</span><span className="tabular-nums">{money(-priced.upsellDiscountCents, locale)}</span></div>}
