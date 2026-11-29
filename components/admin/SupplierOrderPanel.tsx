@@ -76,7 +76,7 @@ export function SupplierOrderPanel({
                 ) : null}
               </div>
               {href ? (
-                <a href={href} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Naruči na AE</a>
+                <a href={href} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Naruči na 1688</a>
               ) : null}
             </li>
           )
@@ -110,12 +110,12 @@ export function SupplierOrderPanel({
       <form action={saveAction} className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="id" value={orderId} />
         <label className="block min-w-[16rem] flex-1">
-          <span className="label">Broj narudžbe na AE</span>
+          <span className="label">Broj narudžbe na 1688</span>
           <input name="supplierOrder" defaultValue={saved} maxLength={80} className="input" />
         </label>
         <button className="btn btn-sm">Spremi</button>
       </form>
-      {saved ? <p className="font-mono text-sm">AE {saved}</p> : null}
+      {saved ? <p className="font-mono text-sm">1688 {saved}</p> : null}
     </div>
   )
 }

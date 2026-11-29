@@ -6,6 +6,7 @@ import { deleteOpenProposal, maybeAutoAcceptProposal } from '@/lib/proposals'
 import { proposalCreateSchema, proposalPatchSchema } from '@/lib/staff/proposal-schema'
 import type { ProductProposal, Variant } from '@/lib/types'
 import { cleanVariant } from '@/lib/variants'
+import { not1688En } from '@/lib/only-1688'
 
 export const runtime = 'nodejs'
 
@@ -35,6 +36,10 @@ export async function POST(req: Request) {
   if (!parsed.success) return Response.json({ error: parsed.error.flatten() }, { status: 400 })
   const d = parsed.data
   const status = d.status === 'review' ? 'review' : 'draft'
+  if (status === 'review') {
+    const problem = not1688En({ supplierUrl: d.supplierUrl ?? '', variants: normalizeVariants(d.variants ?? []) })
+    if (problem) return Response.json({ error: problem }, { status: 400 })
+  }
   const [row] = await sql<ProductProposal[]>`
     insert into product_proposals ${sql({
       status,
@@ -76,13 +81,21 @@ export async function PATCH(req: Request) {
   const parsed = proposalPatchSchema.safeParse(body)
   if (!parsed.success) return Response.json({ error: parsed.error.flatten() }, { status: 400 })
   const { id, ...d } = parsed.data
-  const [cur] = await sql<{ status: string }[]>`select status from product_proposals where id = ${id}`
+  const [cur] = await sql<{ status: string; supplierUrl: string; variants: Variant[] }[]>`
+    select status, supplier_url, variants from product_proposals where id = ${id}`
   if (!cur) return Response.json({ error: 'Not found' }, { status: 404 })
   if (['accepted', 'rejected'].includes(cur.status)) {
     return Response.json({ error: 'Proposal locked' }, { status: 409 })
   }
   if (d.status && !['draft', 'review'].includes(d.status)) {
     return Response.json({ error: 'Invalid status for staff' }, { status: 400 })
+  }
+  if ((d.status ?? cur.status) === 'review') {
+    const problem = not1688En({
+      supplierUrl: d.supplierUrl ?? cur.supplierUrl,
+      variants: d.variants !== undefined ? normalizeVariants(d.variants) : cur.variants,
+    })
+    if (problem) return Response.json({ error: problem }, { status: 400 })
   }
   const patch: Record<string, unknown> = {}
   const scalar = [

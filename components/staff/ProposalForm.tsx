@@ -85,7 +85,7 @@ export function ProposalForm({ p }: { p: ProductProposal | null }) {
         <label className="block"><span className="label">Težina / dimenzije</span><input name="weightDims" defaultValue={p?.weightDims} className="input" /></label>
         <label className="block"><span className="label">Procijenjena dostava (HR)</span><input name="estDeliveryHr" defaultValue={p?.estDeliveryHr} className="input" /></label>
         <label className="block"><span className="label">Procijenjena dostava (EN)</span><input name="estDeliveryEn" defaultValue={p?.estDeliveryEn} className="input" /></label>
-        <label className="block md:col-span-2"><span className="label">Veličine (HR | EN | opcija na AE | SKU | bilješka)</span>
+        <label className="block md:col-span-2"><span className="label">Veličine (HR | EN | opcija na 1688 | SKU | bilješka)</span>
           <textarea name="variants" rows={3} className="input" defaultValue={(p?.variants ?? []).map((v) => formatStaffVariantLine(v)).join('\n')} />
         </label>
       </section>

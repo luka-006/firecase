@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { staffApiAuthorized } from '@/lib/auth'
 import { sql } from '@/lib/db'
 import { FIELDS_BATCH_MAX, planFieldChanges, type FieldsRow } from '@/lib/staff-product-fields'
+import { not1688 } from '@/lib/only-1688'
 
 export const runtime = 'nodejs'
 
@@ -41,11 +42,20 @@ export async function PATCH(req: Request) {
   if (!parsed.success) return Response.json({ error: parsed.error.flatten() }, { status: 400 })
   const { items } = parsed.data
   const plan = await sql.begin(async (tx) => {
-    const rows = await tx<FieldsRow[]>`
-      select id, slug, price_cents, compare_cents, supplier_url, cost_cents, eu_responsible, variants
+    const rows = await tx<(FieldsRow & { active: boolean; kind: string })[]>`
+      select id, slug, price_cents, compare_cents, supplier_url, cost_cents, eu_responsible, variants, active, kind
       from products where slug in ${tx(items.map((i) => i.slug))} for update`
     const planned = planFieldChanges(rows, items)
     if (!planned.ok) return planned
+    // A case in the shop must stay on 1688: its link and every colour's option.
+    const off1688 = planned.changes
+      .filter((c) => {
+        const row = rows.find((r) => r.id === c.id)
+        if (!row || !row.active || row.kind === 'set') return false
+        return !!not1688({ supplierUrl: c.set.supplierUrl ?? row.supplierUrl, variants: c.set.variants ?? row.variants })
+      })
+      .map((c) => c.slug)
+    if (off1688.length) return { ok: false as const, error: 'A case in the shop must keep a 1688 link and a 1688 option for every colour', slugs: off1688 }
     for (const c of planned.changes) {
       const s = c.set
       await tx`

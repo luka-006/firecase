@@ -10,7 +10,7 @@ export function BuckydropProductLookup() {
   return (
     <div className="space-y-4">
       <form action={action} className="flex flex-col gap-3 sm:flex-row">
-        <input name="link" className="input" placeholder="Link proizvoda (1688, Taobao, Alibaba, AliExpress…)" required />
+        <input name="link" className="input" placeholder="Link proizvoda s 1688" required />
         <button className="btn shrink-0" disabled={pending}>{pending ? '…' : 'Provjeri'}</button>
       </form>
       {state?.error && <p role="alert" className="text-sm text-red-400">{state.error}</p>}
