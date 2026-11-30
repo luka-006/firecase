@@ -582,7 +582,7 @@ export async function saveSettingsAction(_: State, f: FormData): Promise<State> 
     usdRate: Math.round(usdRate * 10000) / 10000,
     usShippingCents: usShipping,
     usFreeThresholdCents: usThreshold,
-    deliveryUs: str(f, 'deliveryUs') || '7–14 days',
+    deliveryUs: str(f, 'deliveryUs') || '10–20 days',
   }
   try {
     await saveSettings(s)

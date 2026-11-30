@@ -37,7 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   usdRate: 1.1,
   usShippingCents: 599,
   usFreeThresholdCents: 3500,
-  deliveryUs: '7–14 days',
+  deliveryUs: '10–20 days',
 }
 
 async function load(): Promise<Settings> {

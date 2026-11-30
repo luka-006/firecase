@@ -10,7 +10,7 @@ import { CookieNotice } from '@/components/Ui'
 import { isPageSegment, pageLocale, PAGE_SEGMENTS, type Locale } from '@/lib/routes'
 import { marketFor } from '@/lib/market'
 import { MetaPixel } from '@/components/MetaPixel'
-import { euMetaPixelId } from '@/lib/meta-pixel'
+import { euMetaPixelId, usMetaPixelId } from '@/lib/meta-pixel'
 import { getSettings } from '@/lib/settings'
 import { getActiveProducts } from '@/lib/products'
 import { catalogueEngravers } from '@/lib/engrave'
@@ -57,8 +57,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
     : (locale === 'en' ? s.announcementEn : s.announcementHr) || t(locale).freeOver(euros(s.freeThresholdCents, locale))
   // The Engraver link shows only while an engraving case is published.
   const engraver = catalogueEngravers(await getActiveProducts()).length > 0
-  // EU shop: public browser pixel. US shop keeps its own id (and the Conversions API). Either can be unset.
-  const pixelId = (us ? process.env.META_PIXEL_ID : euMetaPixelId())?.trim() || ''
+  // Both shops use the same pixel unless the US shop has its own META_PIXEL_ID. Either can be unset.
+  const pixelId = us ? usMetaPixelId() : euMetaPixelId()
   return (
     <html lang={locale}>
       <head>
