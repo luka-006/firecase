@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { SELLER } from './config'
+import { euMetaPixelId } from './meta-pixel'
 import { euros, money } from './money'
 import { href, type Locale } from './routes'
 import type { Settings } from './settings'
@@ -8,7 +9,7 @@ import { BUILD_SET_TIERS } from './set-builder'
 /** Smallest set the customer builds that ships free, from the set-builder tiers. */
 const FREE_SET_MIN = BUILD_SET_TIERS.find((tier) => tier.freeShipping)?.min
 
-export const LEGAL_DATE = { hr: '28. studenoga 2026.', en: '28 November 2026' }
+export const LEGAL_DATE = { hr: '30. studenoga 2026.', en: '30 November 2026' }
 export const LEGAL_DOCS = ['terms', 'privacy', 'cookies', 'shipping', 'returns', 'withdrawal', 'contact'] as const
 export type LegalDoc = (typeof LEGAL_DOCS)[number]
 
@@ -110,6 +111,7 @@ const hr: Record<LegalDoc, Doc> = {
           <li><b>Korisnički račun (neobavezno):</b> e-mail, lozinka (pohranjena isključivo kao kriptografski sažetak), spremljeni podaci za dostavu, favoriti.</li>
           <li><b>Komunikacija:</b> sadržaj e-mailova koje nam pošaljete (npr. prigovori, povrati).</li>
           <li><b>Tehnički podaci:</b> anonimizirani statistički podaci o posjetima (Vercel Web Analytics, bez kolačića), sigurnosni zapisi poslužitelja te, samo uz vašu privolu, podaci o korištenju stranice putem Google Analyticsa (pseudonimizirani identifikator, stranice, uređaj, približna lokacija).</li>
+          {euMetaPixelId() ? <li><b>Oglasi:</b> samo uz vašu privolu, Meta Pixel u pregledniku: pregledane stranice i proizvodi, košarica, početak kupnje i kupnja (iznos u eurima), IP adresa, preglednik i identifikatori Meta kolačića.</li> : null}
           {s.shipUs ? <li><b>Oglasi (samo američka trgovina, cijene u dolarima):</b> samo uz vašu privolu, Meta Pixel i Meta Conversions API: pregledane stranice i proizvodi, košarica i kupnja, IP adresa, preglednik, identifikatori Meta kolačića te, kod kupnje, kriptografski sažeci (hash) e-pošte, telefona i adrese.</li> : null}
         </ul>
         <h2>3. Svrhe i pravne osnove</h2>
@@ -119,6 +121,7 @@ const hr: Record<LegalDoc, Doc> = {
           <li>Legitimni interes – sigurnost stranice, sprječavanje prijevara, anonimna statistika posjeta (čl. 6. st. 1. t. f).</li>
           <li>Korisnički račun – na vaš zahtjev, radi pružanja usluge računa (čl. 6. st. 1. t. b).</li>
           <li>Analitika putem Google Analyticsa – na temelju vaše privole (čl. 6. st. 1. t. a), koju možete povući u svakom trenutku.</li>
+          {euMetaPixelId() ? <li>Mjerenje oglasa putem Meta Pixela – na temelju vaše privole (čl. 6. st. 1. t. a), koju možete povući u svakom trenutku.</li> : null}
           {s.shipUs ? <li>Mjerenje oglasa putem Mete u američkoj trgovini – na temelju vaše privole (čl. 6. st. 1. t. a), koju možete povući u svakom trenutku.</li> : null}
         </ul>
         <p>Ne šaljemo promotivne poruke i ne koristimo podatke za automatizirano donošenje odluka.</p>
@@ -130,6 +133,7 @@ const hr: Record<LegalDoc, Doc> = {
           <li>Stripe Payments Europe Ltd., Irska – obrada plaćanja; PayPal (Europe) S.à r.l. et Cie, S.C.A., Luksemburg – ako plaćate PayPalom.</li>
           <li>Resend Inc. (SAD) – slanje transakcijskih e-mailova (potvrde narudžbi, obavijesti o slanju, računi u privitku).</li>
           <li>Google Ireland Ltd. – uz privolu, Google Analytics.</li>
+          {euMetaPixelId() ? <li>Meta Platforms Ireland Ltd. – uz privolu, Meta Pixel.</li> : null}
           {s.shipUs ? <li>Meta Platforms Ireland Ltd. – uz privolu, Meta Pixel i Conversions API u američkoj trgovini.</li> : null}
           <li>Dostavna služba – ime, adresa i broj mobitela, samo da bi paket stigao na vašu adresu.</li>
           <li>Solo – izdavanje računa i fiskalizacija.</li>
@@ -158,7 +162,7 @@ const hr: Record<LegalDoc, Doc> = {
     title: 'Kolačići',
     body: ({ s }) => (
       <>
-        <p>Kolačići su male datoteke koje stranica sprema u vaš preglednik. Nužni kolačići i lokalna pohrana potrebni su za rad stranice i za njih, sukladno Zakonu o elektroničkim komunikacijama, nije potrebna privola. Analitičke kolačiće (Google Analytics) postavljamo samo ako ih prihvatite u obavijesti o kolačićima.{s.shipUs ? ' U američkoj trgovini (cijene u dolarima), uz istu privolu, koristimo i Meta Pixel za mjerenje oglasa.' : ' Ne koristimo kolačiće za oglašavanje.'}</p>
+        <p>Kolačići su male datoteke koje stranica sprema u vaš preglednik. Nužni kolačići i lokalna pohrana potrebni su za rad stranice i za njih, sukladno Zakonu o elektroničkim komunikacijama, nije potrebna privola. Analitičke kolačiće (Google Analytics) postavljamo samo ako ih prihvatite u obavijesti o kolačićima.{euMetaPixelId() ? ' Uz vašu privolu koristimo Meta Pixel za mjerenje oglasa.' : ''}{s.shipUs ? ' U američkoj trgovini (cijene u dolarima), uz istu privolu, koristimo i Meta Pixel za mjerenje oglasa.' : ''}{!euMetaPixelId() && !s.shipUs ? ' Ne koristimo kolačiće za oglašavanje.' : ''}</p>
         <h2>Nužni</h2>
         <table>
           <thead><tr><th>Naziv</th><th>Svrha</th><th>Trajanje</th></tr></thead>
@@ -168,6 +172,7 @@ const hr: Record<LegalDoc, Doc> = {
             <tr><td>fc_staff</td><td>Prijava suradnika</td><td>12 sati</td></tr>
             <tr><td>fc_cart (lokalna pohrana)</td><td>Sadržaj košarice</td><td>Do brisanja</td></tr>
             <tr><td>fc_consent (lokalna pohrana)</td><td>Pamti vaš izbor u obavijesti o kolačićima</td><td>Do brisanja</td></tr>
+            <tr><td>fc_consent_v (lokalna pohrana)</td><td>Verzija obavijesti, da se privola zatraži ponovno kad se svrha promijeni</td><td>Do brisanja</td></tr>
           </tbody>
         </table>
         <h2>Analitički (samo uz privolu)</h2>
@@ -178,7 +183,19 @@ const hr: Record<LegalDoc, Doc> = {
             <tr><td>_ga_*</td><td>Google Analytics – stanje sesije</td><td>2 godine</td></tr>
           </tbody>
         </table>
-        <p>Google Analytics pruža Google Ireland Ltd., Irska. Privolu možete u svakom trenutku povući putem poveznice „Postavke kolačića” u podnožju stranice. Uz to, osnovnu statistiku posjeta pratimo alatom Vercel Web Analytics, koji ne koristi kolačiće i ne identificira pojedine posjetitelje. Prilikom plaćanja preusmjeravamo vas na Stripe, koji koristi vlastite kolačiće prema svojoj politici privatnosti.</p>
+        {euMetaPixelId() || s.shipUs ? (
+          <>
+            <h2>Oglašavanje (samo uz privolu)</h2>
+            <table>
+              <thead><tr><th>Naziv</th><th>Svrha</th><th>Trajanje</th></tr></thead>
+              <tbody>
+                <tr><td>_fbp</td><td>Meta Pixel – razlikovanje posjetitelja</td><td>90 dana</td></tr>
+                <tr><td>_fbc</td><td>Meta Pixel – klik na oglas koji vas je doveo</td><td>90 dana</td></tr>
+              </tbody>
+            </table>
+          </>
+        ) : null}
+        <p>Google Analytics pruža Google Ireland Ltd., Irska.{euMetaPixelId() || s.shipUs ? ' Meta Pixel pruža Meta Platforms Ireland Ltd., Irska.' : ''} Privolu možete u svakom trenutku povući putem poveznice „Postavke kolačića” u podnožju stranice. Uz to, osnovnu statistiku posjeta pratimo alatom Vercel Web Analytics, koji ne koristi kolačiće i ne identificira pojedine posjetitelje. Prilikom plaćanja preusmjeravamo vas na Stripe, koji koristi vlastite kolačiće prema svojoj politici privatnosti.</p>
         <p>Kolačiće možete obrisati ili blokirati u postavkama preglednika; u tom slučaju prijava i košarica možda neće raditi.</p>
       </>
     ),
@@ -332,6 +349,7 @@ const en: Record<LegalDoc, Doc> = {
           <li><b>Account (optional):</b> email, password (stored only as a cryptographic hash), saved delivery details, favorites.</li>
           <li><b>Communication:</b> content of emails you send us (e.g. complaints, returns).</li>
           <li><b>Technical data:</b> anonymised visit statistics (Vercel Web Analytics, cookieless), server security logs and, only with your consent, usage data via Google Analytics (pseudonymous identifier, pages, device, approximate location).</li>
+          {euMetaPixelId() ? <li><b>Advertising:</b> only with your consent, the Meta Pixel in your browser: pages and products viewed, cart, checkout and purchase (amount in euros), IP address, browser and Meta cookie identifiers.</li> : null}
           {s.shipUs ? <li><b>Advertising (US store only, prices in US dollars):</b> only with your consent, the Meta Pixel and Meta Conversions API: pages and products viewed, cart and purchase, IP address, browser, Meta cookie identifiers and, for a purchase, cryptographic hashes of your email, phone and address.</li> : null}
         </ul>
         <h2>3. Purposes and legal bases</h2>
@@ -341,6 +359,7 @@ const en: Record<LegalDoc, Doc> = {
           <li>Legitimate interest – site security, fraud prevention, anonymous visit statistics (Art. 6(1)(f)).</li>
           <li>User account – at your request, to provide the account service (Art. 6(1)(b)).</li>
           <li>Analytics via Google Analytics – based on your consent (Art. 6(1)(a)), which you may withdraw at any time.</li>
+          {euMetaPixelId() ? <li>Ad measurement via the Meta Pixel – based on your consent (Art. 6(1)(a)), which you may withdraw at any time.</li> : null}
           {s.shipUs ? <li>Ad measurement via Meta in the US store – based on your consent (Art. 6(1)(a)), which you may withdraw at any time.</li> : null}
         </ul>
         <p>We do not send marketing messages and do not use your data for automated decision-making.</p>
@@ -352,6 +371,7 @@ const en: Record<LegalDoc, Doc> = {
           <li>Stripe Payments Europe Ltd., Ireland – payment processing; PayPal (Europe) S.à r.l. et Cie, S.C.A., Luxembourg – if you pay with PayPal.</li>
           <li>Resend Inc. (USA) – transactional email (order confirmations, shipping notices, invoices as attachments).</li>
           <li>Google Ireland Ltd. – with consent, Google Analytics.</li>
+          {euMetaPixelId() ? <li>Meta Platforms Ireland Ltd. – with consent, the Meta Pixel.</li> : null}
           {s.shipUs ? <li>Meta Platforms Ireland Ltd. – with consent, the Meta Pixel and Conversions API in the US store.</li> : null}
           <li>The carrier – name, address and mobile number, only so the parcel can be delivered.</li>
           <li>Solo – issuing invoices and fiscalisation.</li>
@@ -380,7 +400,7 @@ const en: Record<LegalDoc, Doc> = {
     title: 'Cookies',
     body: ({ s }) => (
       <>
-        <p>Cookies are small files a website stores in your browser. Necessary cookies and local storage are required for the site to work and, under Croatian law, do not require consent. Analytics cookies (Google Analytics) are only set if you accept them in the cookie notice.{s.shipUs ? ' In the US store (prices in US dollars), the same consent also enables the Meta Pixel, which measures our ads.' : ' We do not use advertising cookies.'}</p>
+        <p>Cookies are small files a website stores in your browser. Necessary cookies and local storage are required for the site to work and, under Croatian law, do not require consent. Analytics cookies (Google Analytics) are only set if you accept them in the cookie notice.{euMetaPixelId() ? ' With your consent we use the Meta Pixel to measure ads.' : ''}{s.shipUs ? ' In the US store (prices in US dollars), the same consent also enables the Meta Pixel, which measures our ads.' : ''}{!euMetaPixelId() && !s.shipUs ? ' We do not use advertising cookies.' : ''}</p>
         <h2>Necessary</h2>
         <table>
           <thead><tr><th>Name</th><th>Purpose</th><th>Duration</th></tr></thead>
@@ -390,6 +410,7 @@ const en: Record<LegalDoc, Doc> = {
             <tr><td>fc_staff</td><td>Staff login</td><td>12 hours</td></tr>
             <tr><td>fc_cart (local storage)</td><td>Cart contents</td><td>Until deleted</td></tr>
             <tr><td>fc_consent (local storage)</td><td>Remembers your cookie choice</td><td>Until deleted</td></tr>
+            <tr><td>fc_consent_v (local storage)</td><td>Notice version, so consent is asked again when the purpose changes</td><td>Until deleted</td></tr>
           </tbody>
         </table>
         <h2>Analytics (only with consent)</h2>
@@ -400,20 +421,20 @@ const en: Record<LegalDoc, Doc> = {
             <tr><td>_ga_*</td><td>Google Analytics – session state</td><td>2 years</td></tr>
           </tbody>
         </table>
-        {s.shipUs ? (
+        {euMetaPixelId() || s.shipUs ? (
           <>
-            <h2>Advertising (US store, only with consent)</h2>
+            <h2>{s.shipUs && !euMetaPixelId() ? 'Advertising (US store, only with consent)' : 'Advertising (only with consent)'}</h2>
             <table>
               <thead><tr><th>Name</th><th>Purpose</th><th>Duration</th></tr></thead>
               <tbody>
                 <tr><td>_fbp</td><td>Meta Pixel – distinguishes visitors</td><td>90 days</td></tr>
                 <tr><td>_fbc</td><td>Meta Pixel – the ad click that brought you here</td><td>90 days</td></tr>
-                <tr><td>fc_market</td><td>Remembers US or Europe delivery (necessary)</td><td>1 year</td></tr>
+                {s.shipUs ? <tr><td>fc_market</td><td>Remembers US or Europe delivery (necessary)</td><td>1 year</td></tr> : null}
               </tbody>
             </table>
           </>
         ) : null}
-        <p>Google Analytics is provided by Google Ireland Ltd., Ireland. You can withdraw consent at any time via the “Cookie settings” link in the footer. We also measure basic visit statistics with Vercel Web Analytics, which uses no cookies and does not identify individual visitors. At payment you are redirected to Stripe, which uses its own cookies under its privacy policy.</p>
+        <p>Google Analytics is provided by Google Ireland Ltd., Ireland.{euMetaPixelId() || s.shipUs ? ' The Meta Pixel is provided by Meta Platforms Ireland Ltd., Ireland.' : ''} You can withdraw consent at any time via the “Cookie settings” link in the footer. We also measure basic visit statistics with Vercel Web Analytics, which uses no cookies and does not identify individual visitors. At payment you are redirected to Stripe, which uses its own cookies under its privacy policy.</p>
         <p>You can delete or block cookies in your browser settings; login and cart may then not work.</p>
       </>
     ),

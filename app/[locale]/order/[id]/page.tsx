@@ -46,11 +46,11 @@ export default async function OrderPage({ params, searchParams }: Props) {
     return (
       <div className="container-x max-w-3xl pt-16 pb-8">
         <ClearCart />
-        {order.currency === 'usd' ? (
+        {order.currency === 'usd' || order.currency === 'eur' ? (
           <PixelPurchase
             eventId={purchaseEventId(order.publicId)}
             value={order.totalCents / 100}
-            currency="USD"
+            currency={order.currency === 'usd' ? 'USD' : 'EUR'}
             contentIds={purchaseContents(order.items).map((c) => c.id)}
             numItems={order.items.reduce((sum, i) => sum + i.qty, 0)}
           />

@@ -5,6 +5,10 @@ import { MARKET_COOKIE, US_SEGMENT, pickMarket } from '@/lib/market'
 // Hrvatski je na "/", engleski na "/en". Javni (lokalizirani) URL-ovi prepisuju se na app/[locale]/...
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
+  // `next dev` runs proxy again on an internal rewrite. The follow-up must not
+  // be redirected or rewritten a second time, or / and /en loop.
+  const internal = pathname === '/hr' || pathname.startsWith('/hr/') || pathname === '/en' || pathname.startsWith('/en/') || pathname === `/${US_SEGMENT}` || pathname.startsWith(`/${US_SEGMENT}/`)
+  if (req.headers.get('x-fc-rewritten') === '1' && internal) return NextResponse.next()
   // /us/... is internal only; the public English address is /en/...
   if (pathname === `/${US_SEGMENT}` || pathname.startsWith(`/${US_SEGMENT}/`)) {
     const url = req.nextUrl.clone()
@@ -29,7 +33,9 @@ export function proxy(req: NextRequest) {
     const market = pickMarket(req.cookies.get(MARKET_COOKIE)?.value, req.headers.get('x-vercel-ip-country'))
     if (market === 'us') url.pathname = `/${US_SEGMENT}${url.pathname.slice(3)}`
   }
-  return NextResponse.rewrite(url)
+  const headers = new Headers(req.headers)
+  headers.set('x-fc-rewritten', '1')
+  return NextResponse.rewrite(url, { request: { headers } })
 }
 
 export const config = {

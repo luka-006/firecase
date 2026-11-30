@@ -121,8 +121,10 @@ export function CartProvider({ children, shipping, market = EU_MARKET }: { child
     })
     if (opts?.upsell) setUpsell(true)
     if (!opts?.silent) setOpen(true)
+    const en = typeof document !== 'undefined' && document.documentElement.lang === 'en'
     pixelTrack('AddToCart', {
       content_ids: [item.id ? String(item.id) : 'built-set'],
+      content_name: en ? (item.nameEn || item.nameHr) : (item.nameHr || item.nameEn),
       content_type: 'product',
       value: (marketCents(item.priceCents, market) * qty) / 100,
       currency: market.currency.toUpperCase(),

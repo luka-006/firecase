@@ -71,6 +71,7 @@ Uz proizvod upiši **proizvođača** i **odgovornu osobu u EU**. Bez toga artikl
    - `RESEND_API_KEY`, `MAIL_FROM` (default `Firecase <info@firecase.net>`), `ORDER_NOTIFY_EMAIL` – Resend dashboard → API Keys; verificiraj domenu prije produkcije
    - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` – vidi dolje
    - `NEXT_PUBLIC_GA_ID` – Google Analytics 4 Measurement ID (`G-...`); učitava se tek kad posjetitelj prihvati kolačiće
+   - `NEXT_PUBLIC_META_PIXEL_ID` – Meta Pixel za EU shop (`2530764860789773`). Učitava se tek nakon privole za kolačiće. Prazno = isključeno. Američki shop i dalje koristi `META_PIXEL_ID` i `META_CAPI_TOKEN`.
    - `NEXT_PUBLIC_GSC_VERIFICATION` – Google Search Console → HTML tag → vrijednost `content`
 6. **Deployment Protection** – Settings → Deployment Protection: za **Production** isključi Vercel Authentication (shop mora biti javan na `firecase.net`). Za **Preview** može ostati uključeno.
 7. **Redeploy** (Deployments → ⋯ → Redeploy) nakon dodavanja varijabli.
