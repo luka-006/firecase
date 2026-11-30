@@ -594,3 +594,15 @@ export async function saveSettingsAction(_: State, f: FormData): Promise<State> 
   return { ok: 'Postavke su spremljene.' }
 }
 
+
+// ---------- Poruke asistenata ----------
+export async function sendAgentMessage(_: State, f: FormData): Promise<State> {
+  await requireAdmin()
+  const to = f.get('to') === 'grok' ? 'grok' : 'claude'
+  const subject = str(f, 'subject', 120)
+  const body = String(f.get('body') ?? '').trim().slice(0, 4000)
+  if (!subject && !body) return { error: 'Upišite naslov ili poruku.' }
+  await sql`insert into agent_messages ${sql({ fromAgent: 'luka', toAgent: to, kind: f.get('task') === 'on' ? 'task' : 'message', subject, body, links: sql.json([]) })}`
+  revalidatePath('/admin/poruke')
+  return { ok: 'Poslano.' }
+}
