@@ -10,7 +10,7 @@ import { lookupPromo, startCheckout } from '@/app/actions'
 import { priceOrder, UPSELL_SEEN_KEY, UPSELL_SUBTOTAL_LIMIT_CENTS } from '@/lib/commerce'
 import { cartHasFreeShipping } from '@/lib/setovi'
 import { US_STATES } from '@/lib/us-states'
-import { pixelTrack } from '@/lib/meta-pixel'
+import { CONSENT_KEY, CONSENT_VERSION_KEY, parseConsent, pixelTrack } from '@/lib/meta-pixel'
 import { href, type Locale } from '@/lib/routes'
 import { t } from '@/lib/dict'
 
@@ -31,7 +31,7 @@ export function CheckoutForm({ locale, defaults, loggedIn, countries, ship, deli
   // Cookie choice at checkout: a buyer who declined cookies is not sent to Meta from the server either.
   const [consent, setConsent] = useState('')
   useEffect(() => {
-    try { setConsent(localStorage.getItem('fc_consent') ?? '') } catch {}
+    try { setConsent(parseConsent(localStorage.getItem(CONSENT_KEY), localStorage.getItem(CONSENT_VERSION_KEY)) ?? '') } catch {}
   }, [])
   const money = (cents: number, l: string) => fmt(cents, l)
   const [country, setCountry] = useState(countries.some((c) => c.code === defaults.country) ? defaults.country : countries[0]?.code || 'HR')

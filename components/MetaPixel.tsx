@@ -1,34 +1,12 @@
 'use client'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
-
-const CONSENT_KEY = 'fc_consent'
-type Fbq = ((...a: unknown[]) => void) & { callMethod?: (...a: unknown[]) => void; queue?: unknown[]; loaded?: boolean; version?: string; push?: unknown }
-
-function loadPixel(pixelId: string) {
-  const w = window as unknown as { fbq?: Fbq; _fbq?: Fbq }
-  if (w.fbq) return
-  const n: Fbq = function (...args: unknown[]) {
-    if (n.callMethod) n.callMethod(...args)
-    else n.queue!.push(args)
-  } as Fbq
-  n.push = n
-  n.loaded = true
-  n.version = '2.0'
-  n.queue = []
-  w.fbq = n
-  w._fbq = n
-  const s = document.createElement('script')
-  s.async = true
-  s.src = 'https://connect.facebook.net/en_US/fbevents.js'
-  document.head.appendChild(s)
-  n('init', pixelId)
-  n('track', 'PageView')
-}
+import { CONSENT_GRANTED_EVENT, CONSENT_KEY, CONSENT_VERSION_KEY, installMetaPixel, pixelTrack, shouldLoadMetaPixel } from '@/lib/meta-pixel'
 
 /**
- * Meta Pixel, US shop only, and only after the visitor accepts cookies in the cookie notice
- * (the same choice as Google Analytics). Accepting later loads it straight away.
+ * Meta Pixel, only after the visitor accepts marketing cookies.
+ * The EU shop passes NEXT_PUBLIC_META_PIXEL_ID; the US shop passes META_PIXEL_ID.
+ * Accepting later loads the script immediately. No request is made before that.
  */
 export function MetaPixel({ pixelId }: { pixelId: string }) {
   const pathname = usePathname()
@@ -36,12 +14,16 @@ export function MetaPixel({ pixelId }: { pixelId: string }) {
   useEffect(() => {
     const tryLoad = () => {
       let choice: string | null = null
-      try { choice = localStorage.getItem(CONSENT_KEY) } catch {}
-      if (choice === 'all') loadPixel(pixelId)
+      let version: string | null = null
+      try {
+        choice = localStorage.getItem(CONSENT_KEY)
+        version = localStorage.getItem(CONSENT_VERSION_KEY)
+      } catch { /* private mode */ }
+      if (shouldLoadMetaPixel(choice, version, pixelId)) installMetaPixel(pixelId)
     }
     tryLoad()
-    window.addEventListener('fc:consent-all', tryLoad)
-    return () => window.removeEventListener('fc:consent-all', tryLoad)
+    window.addEventListener(CONSENT_GRANTED_EVENT, tryLoad)
+    return () => window.removeEventListener(CONSENT_GRANTED_EVENT, tryLoad)
   }, [pixelId])
   useEffect(() => {
     // The first PageView goes with init; later client-side page changes send their own.
@@ -51,7 +33,7 @@ export function MetaPixel({ pixelId }: { pixelId: string }) {
     }
     if (seen.current === pathname) return
     seen.current = pathname
-    ;(window as unknown as { fbq?: Fbq }).fbq?.('track', 'PageView')
+    pixelTrack('PageView')
   }, [pathname])
   return null
 }

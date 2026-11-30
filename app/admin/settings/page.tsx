@@ -35,7 +35,7 @@ export default async function SettingsPage() {
               <Field label="Cijena dostave SAD ($)" name="usShipping" defaultValue={eur(s.usShippingCents)} inputMode="decimal" />
               <Field label="Besplatna dostava od ($)" name="usThreshold" defaultValue={eur(s.usFreeThresholdCents)} inputMode="decimal" />
             </div>
-            <p className="text-xs text-mute">Meta Pixel: env <code className="text-flame-2">META_PIXEL_ID</code> i <code className="text-flame-2">META_CAPI_TOKEN</code> na Vercelu. Pixel radi samo u američkom shopu i samo kad posjetitelj prihvati kolačiće.</p>
+            <p className="text-xs text-mute">Meta Pixel (EU): env <code className="text-flame-2">NEXT_PUBLIC_META_PIXEL_ID</code> (u primjeru <code className="text-flame-2">2530764860789773</code>). Samo preglednik, bez Conversions API-ja, i samo nakon privole. Ako varijabla nije postavljena, pixel se ne učitava. Američki shop: <code className="text-flame-2">META_PIXEL_ID</code> i <code className="text-flame-2">META_CAPI_TOKEN</code>, također samo uz privolu.</p>
           </div>
         </details>
         <details className="card group/s">

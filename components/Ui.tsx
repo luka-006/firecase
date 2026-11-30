@@ -4,9 +4,9 @@ import { releaseCartHydrate, useCart, wipeCartStorage } from './CartProvider'
 import { href, type Locale } from '@/lib/routes'
 import { t } from '@/lib/dict'
 import Link from 'next/link'
+import { CONSENT_GRANTED_EVENT, CONSENT_KEY, CONSENT_VERSION, CONSENT_VERSION_KEY, parseConsent } from '@/lib/meta-pixel'
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID
-const CONSENT_KEY = 'fc_consent'
 
 declare global {
   interface Window { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void }
@@ -32,13 +32,13 @@ function clearGACookies() {
 }
 
 // Obavijest o kolačićima; Google Analytics se učitava samo uz privolu
-/** `ads`: the US shop with the Meta Pixel, so the notice asks for consent even without Google Analytics. */
+/** `ads`: a Meta Pixel is configured, so the notice asks for marketing consent even without Google Analytics. */
 export function CookieNotice({ locale, ads = false }: { locale: Locale; ads?: boolean }) {
   const [show, setShow] = useState(false)
   const d = t(locale)
   useEffect(() => {
-    let choice: string | null = null
-    try { choice = localStorage.getItem(CONSENT_KEY) } catch {}
+    let choice: ReturnType<typeof parseConsent> = null
+    try { choice = parseConsent(localStorage.getItem(CONSENT_KEY), localStorage.getItem(CONSENT_VERSION_KEY)) } catch {}
     if (choice === 'all') loadGA()
     setShow(!choice)
     const open = () => setShow(true)
@@ -46,18 +46,22 @@ export function CookieNotice({ locale, ads = false }: { locale: Locale; ads?: bo
     return () => window.removeEventListener('fc:consent', open)
   }, [])
   const choose = (v: 'all' | 'necessary') => {
-    try { localStorage.setItem(CONSENT_KEY, v) } catch {}
+    try {
+      localStorage.setItem(CONSENT_KEY, v)
+      localStorage.setItem(CONSENT_VERSION_KEY, CONSENT_VERSION)
+    } catch {}
     if (v === 'all') {
       loadGA()
-      window.dispatchEvent(new Event('fc:consent-all'))
+      window.dispatchEvent(new Event(CONSENT_GRANTED_EVENT))
     } else clearGACookies()
     setShow(false)
   }
   if (!show) return null
+  const text = ads && GA_ID ? d.cookieTextBoth : ads ? d.cookieTextAds : GA_ID ? d.cookieText : d.cookieTextBasic
   return (
     <div role="dialog" aria-label={d.cookieSettings} data-cookie-notice className="sheet-in fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink px-5 py-4 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:max-w-sm sm:border sm:p-5">
       <p className="text-xs leading-relaxed text-bone/70">
-        {ads ? d.cookieTextAds : GA_ID ? d.cookieText : d.cookieTextBasic} <Link href={href(locale, 'cookies')} className="link">{d.more}</Link>
+        {text} <Link href={href(locale, 'cookies')} className="link">{d.more}</Link>
       </p>
       <div className="mt-3 flex shrink-0 gap-2 sm:mt-4">
         {GA_ID || ads ? (
