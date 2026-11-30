@@ -5,6 +5,7 @@ import { sql } from './db'
 import { SITE_URL } from './config'
 import { href } from './routes'
 import { metaPurchasePayload } from './meta-events'
+import { usMetaPixelId } from './meta-pixel'
 import type { Order } from './types'
 
 /** Graph API version for the Conversions API. */
@@ -14,11 +15,11 @@ const sha = (v: string) => crypto.createHash('sha256').update(v).digest('hex')
 
 /**
  * Sends the Purchase of a paid US order to Meta from the server, once. The browser sends the
- * same event with the same event_id, so Meta counts it once. Skipped without META_PIXEL_ID and
+ * same event with the same event_id, so Meta counts it once. Skipped without a pixel id and
  * META_CAPI_TOKEN, for euro orders, and unless the buyer accepted cookies.
  */
 export async function sendMetaPurchase(order: Order) {
-  const pixel = process.env.META_PIXEL_ID?.trim()
+  const pixel = usMetaPixelId()
   const token = process.env.META_CAPI_TOKEN?.trim()
   if (!pixel || !token || order.currency !== 'usd' || order.metaCapiSentAt) return
   // Only buyers who accepted cookies (the pixel is opt-in too).

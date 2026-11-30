@@ -5,6 +5,7 @@ import {
   META_PIXEL_SRC,
   claimOnce,
   euMetaPixelId,
+  usMetaPixelId,
   installMetaPixel,
   parseConsent,
   purchaseDedupeKey,
@@ -23,6 +24,25 @@ test('unset or blank pixel id stays off and does not throw', () => {
   assert.equal(shouldLoadMetaPixel('all', CONSENT_VERSION, ''), false)
   if (prev === undefined) delete process.env.NEXT_PUBLIC_META_PIXEL_ID
   else process.env.NEXT_PUBLIC_META_PIXEL_ID = prev
+})
+
+test('the US shop uses the same pixel unless it has its own', () => {
+  const prevEu = process.env.NEXT_PUBLIC_META_PIXEL_ID
+  const prevUs = process.env.META_PIXEL_ID
+  process.env.NEXT_PUBLIC_META_PIXEL_ID = '2530764860789773'
+  delete process.env.META_PIXEL_ID
+  assert.equal(usMetaPixelId(), '2530764860789773')
+  process.env.META_PIXEL_ID = '  '
+  assert.equal(usMetaPixelId(), '2530764860789773')
+  process.env.META_PIXEL_ID = '111'
+  assert.equal(usMetaPixelId(), '111')
+  delete process.env.NEXT_PUBLIC_META_PIXEL_ID
+  delete process.env.META_PIXEL_ID
+  assert.equal(usMetaPixelId(), '')
+  if (prevEu === undefined) delete process.env.NEXT_PUBLIC_META_PIXEL_ID
+  else process.env.NEXT_PUBLIC_META_PIXEL_ID = prevEu
+  if (prevUs === undefined) delete process.env.META_PIXEL_ID
+  else process.env.META_PIXEL_ID = prevUs
 })
 
 test('pixel loads only after the current marketing consent', () => {

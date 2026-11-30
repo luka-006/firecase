@@ -5,7 +5,7 @@ import { CONSENT_GRANTED_EVENT, CONSENT_KEY, CONSENT_VERSION_KEY, installMetaPix
 
 /**
  * Meta Pixel, only after the visitor accepts marketing cookies.
- * The EU shop passes NEXT_PUBLIC_META_PIXEL_ID; the US shop passes META_PIXEL_ID.
+ * Both shops pass NEXT_PUBLIC_META_PIXEL_ID; the US shop uses META_PIXEL_ID instead when it is set.
  * Accepting later loads the script immediately. No request is made before that.
  */
 export function MetaPixel({ pixelId }: { pixelId: string }) {

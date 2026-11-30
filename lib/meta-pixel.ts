@@ -21,6 +21,11 @@ export function euMetaPixelId(): string {
   return (process.env.NEXT_PUBLIC_META_PIXEL_ID ?? '').trim()
 }
 
+/** US shop pixel: META_PIXEL_ID if set, otherwise the same pixel as the HR/EU shop. */
+export function usMetaPixelId(): string {
+  return (process.env.META_PIXEL_ID ?? '').trim() || euMetaPixelId()
+}
+
 export function parseConsent(choice: string | null | undefined, version: string | null | undefined): 'all' | 'necessary' | null {
   if (version !== CONSENT_VERSION) return null
   if (choice === 'all' || choice === 'necessary') return choice
