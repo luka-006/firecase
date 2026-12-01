@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { isEnPublicSegment, toInternal } from '@/lib/routes'
+import { hrefFromInternal, isEnPublicSegment, toInternal } from '@/lib/routes'
+import { LANG_COOKIE, sendToEnglish } from '@/lib/lang-redirect'
 import { MARKET_COOKIE, US_SEGMENT, pickMarket } from '@/lib/market'
 
 // Hrvatski je na "/", engleski na "/en". Javni (lokalizirani) URL-ovi prepisuju se na app/[locale]/...
@@ -28,6 +29,23 @@ export function proxy(req: NextRequest) {
   }
   const url = req.nextUrl.clone()
   url.pathname = toInternal(pathname)
+  // Visitors outside HR/BA/RS/ME who open a Croatian page from outside the site get the English page.
+  // Email links (order, review, new password) and the contest rules stay Croatian.
+  const hrPage = url.pathname === '/hr' || url.pathname.startsWith('/hr/')
+  const keepHr = /^\/hr\/(order|review|reset-password|natjecaj)(\/|$)/.test(url.pathname)
+  if (hrPage && !keepHr && sendToEnglish({
+    method: req.method,
+    country: req.headers.get('x-vercel-ip-country'),
+    langCookie: req.cookies.get(LANG_COOKIE)?.value,
+    userAgent: req.headers.get('user-agent'),
+    referer: req.headers.get('referer'),
+    host: req.headers.get('host'),
+    nextInternal: req.headers.has('rsc') || req.headers.has('next-router-prefetch') || req.headers.has('next-action'),
+  })) {
+    const to = req.nextUrl.clone()
+    to.pathname = hrefFromInternal(url.pathname, 'en')
+    return NextResponse.redirect(to, 307)
+  }
   // English pages for the US market render from the "us" segment (dollars, US delivery).
   if (url.pathname === '/en' || url.pathname.startsWith('/en/')) {
     const market = pickMarket(req.cookies.get(MARKET_COOKIE)?.value, req.headers.get('x-vercel-ip-country'))

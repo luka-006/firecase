@@ -170,6 +170,7 @@ const hr: Record<LegalDoc, Doc> = {
             <tr><td>fc_session</td><td>Prijava u korisnički račun</td><td>30 dana</td></tr>
             <tr><td>fc_admin</td><td>Prijava administratora</td><td>12 sati</td></tr>
             <tr><td>fc_staff</td><td>Prijava suradnika</td><td>12 sati</td></tr>
+            <tr><td>fc_lang</td><td>Pamti odabrani jezik (HR/EN)</td><td>1 godina</td></tr>
             <tr><td>fc_cart (lokalna pohrana)</td><td>Sadržaj košarice</td><td>Do brisanja</td></tr>
             <tr><td>fc_consent (lokalna pohrana)</td><td>Pamti vaš izbor u obavijesti o kolačićima</td><td>Do brisanja</td></tr>
             <tr><td>fc_consent_v (lokalna pohrana)</td><td>Verzija obavijesti, da se privola zatraži ponovno kad se svrha promijeni</td><td>Do brisanja</td></tr>
@@ -408,6 +409,7 @@ const en: Record<LegalDoc, Doc> = {
             <tr><td>fc_session</td><td>Customer login</td><td>30 days</td></tr>
             <tr><td>fc_admin</td><td>Administrator login</td><td>12 hours</td></tr>
             <tr><td>fc_staff</td><td>Staff login</td><td>12 hours</td></tr>
+            <tr><td>fc_lang</td><td>Remembers your language choice (HR/EN)</td><td>1 year</td></tr>
             <tr><td>fc_cart (local storage)</td><td>Cart contents</td><td>Until deleted</td></tr>
             <tr><td>fc_consent (local storage)</td><td>Remembers your cookie choice</td><td>Until deleted</td></tr>
             <tr><td>fc_consent_v (local storage)</td><td>Notice version, so consent is asked again when the purpose changes</td><td>Until deleted</td></tr>
