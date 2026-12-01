@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { useCart } from './CartProvider'
 import { BagIcon, MenuIcon, XIcon } from './icons'
 import { href, switchLocale, type Locale } from '@/lib/routes'
+import { LANG_COOKIE } from '@/lib/lang-redirect'
 import type { ShopLink } from '@/lib/shop-nav'
 import { t } from '@/lib/dict'
 
@@ -64,7 +65,7 @@ export function LangSwitch({ locale }: { locale: Locale }) {
     setHref(base + window.location.search)
   }, [base])
   return (
-    <Link href={href} hrefLang={other} className="px-2 py-2 text-xs font-medium tracking-widest text-mute transition hover:text-bone">
+    <Link href={href} hrefLang={other} onClick={() => { document.cookie = `${LANG_COOKIE}=${other}; path=/; max-age=31536000; samesite=lax` }} className="px-2 py-2 text-xs font-medium tracking-widest text-mute transition hover:text-bone">
       {other.toUpperCase()}
     </Link>
   )
