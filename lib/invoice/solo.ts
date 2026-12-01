@@ -1,5 +1,6 @@
 import 'server-only'
 import { invoiceDiscountLines } from '../invoice-lines'
+import { soloLanguage, soloNote } from '../solo-note'
 import type { InvoiceData, Order } from '../types'
 import { SoloHourlyLimit, isSoloAuthError } from './retry-policy'
 
@@ -137,15 +138,14 @@ export function buildSoloInvoiceBody(order: Order, data: InvoiceData, usd?: { us
     push('valuta_racuna', SOLO_CURRENCY.usd)
     push('tecaj', (1 / usd.usdPerEur).toFixed(6).replace('.', ','))
   }
-  const note = [
-    `Firecase narudžba #${order.orderNumber}`,
-    `E-mail: ${order.email}`,
-    /paypal/i.test(order.paymentMethod || '') ? 'PayPal' : '',
-    usd ? `Iznosi u USD. Srednji tečaj HNB ${usd.date}: 1 EUR = ${String(usd.usdPerEur).replace('.', ',')} USD` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ')
-    .slice(0, 1000)
+  push('jezik_racuna', soloLanguage(order.locale))
+  const note = soloNote({
+    locale: order.locale,
+    orderNumber: order.orderNumber,
+    email: order.email,
+    paypal: /paypal/i.test(order.paymentMethod || ''),
+    usd,
+  })
   push('napomene', note)
   return parts.join('&')
 }
