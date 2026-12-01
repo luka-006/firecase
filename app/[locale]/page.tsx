@@ -84,7 +84,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   // Real case photos for the "Napravi svoj set" block, in this hour's order.
   const buildPhotos = cutoutsFirst(shuffle(catalogueCases(products).filter(buildableCase), seededRandom(hourSeed() + 1)).map((p) => p.images[0] ?? ''))
   const n = (k: number) => String(k + (sale.length ? 1 : 0)).padStart(2, '0')
-  const freeLabel = m.id === 'us' ? euros(s.usFreeThresholdCents, locale, 'usd') : euros(s.freeThresholdCents, locale)
+  const freeLabel = m.id === 'us' ? euros(s.usFreeThresholdCents, locale, m.currency) : euros(s.freeThresholdCents, locale)
   const freeSetMin = BUILD_SET_TIERS.find((tier) => tier.freeShipping)?.min
   const faq: [string, string][] = [...d.faq.slice(0, 2), d.freeShipFaq(freeLabel, freeSetMin), ...d.faq.slice(2)]
   const ld = [

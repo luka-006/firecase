@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const en = locale === 'en'
   const s = await getSettings()
   const m = marketFor(segment, s)
-  const amount = m.currency === 'usd' ? euros(s.usFreeThresholdCents, 'en', 'usd') : euros(s.freeThresholdCents, en ? 'en' : 'hr')
+  const amount = m.id === 'us' ? euros(s.usFreeThresholdCents, 'en', m.currency) : euros(s.freeThresholdCents, en ? 'en' : 'hr')
   return {
     metadataBase: new URL(SITE_URL),
     title: { default: en ? 'Firecase – Lighter cases' : 'Firecase – Futrole za upaljače', template: '%s | Firecase' },
@@ -51,9 +51,9 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const s = await getSettings()
   const market = marketFor(segment, s)
   const us = market.id === 'us'
-  // The US shop has its own free-delivery amount in dollars; a custom announcement there would talk about euros.
+  // The US shop has its own free-delivery amount (in its own currency); a custom announcement there would talk about EU delivery.
   const announcement = us
-    ? t(locale).freeOver(euros(s.usFreeThresholdCents, locale, 'usd'))
+    ? t(locale).freeOver(euros(s.usFreeThresholdCents, locale, market.currency))
     : (locale === 'en' ? s.announcementEn : s.announcementHr) || t(locale).freeOver(euros(s.freeThresholdCents, locale))
   // The Engraver link shows only while an engraving case is published.
   const engraver = catalogueEngravers(await getActiveProducts()).length > 0
@@ -73,7 +73,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         >
           <Header locale={locale} announcement={announcement} engraver={engraver} />
           {children}
-          <Footer locale={locale} engraver={engraver} market={s.shipUs && locale === 'en' ? market.id : null} />
+          <Footer locale={locale} engraver={engraver} market={s.shipUs && locale === 'en' ? market.id : null} usCurrency={s.usCurrency} />
           <CartDrawer locale={locale} />
           <CookieNotice locale={locale} ads={!!pixelId} />
         </CartProvider>

@@ -2,13 +2,13 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { CookieSettingsButton } from './Ui'
 import { MarketSwitch } from './MarketSwitch'
-import type { MarketId } from '@/lib/market'
+import type { Currency, MarketId } from '@/lib/market'
 import { href, type Locale } from '@/lib/routes'
 import { publicShopLinks } from '@/lib/shop-nav'
 import { t } from '@/lib/dict'
 
 /** `market` is set only on the English site while the US shop is on; it shows the delivery switch. */
-export function Footer({ locale, engraver, market }: { locale: Locale; engraver?: boolean; market?: MarketId | null }) {
+export function Footer({ locale, engraver, market, usCurrency }: { locale: Locale; engraver?: boolean; market?: MarketId | null; usCurrency?: Currency }) {
   const d = t(locale)
   const a = 'transition hover:text-bone'
   const ul = 'space-y-3 text-sm text-bone/60'
@@ -50,7 +50,7 @@ export function Footer({ locale, engraver, market }: { locale: Locale; engraver?
           © {new Date().getFullYear()} Firecase
           {' · '}
           <Link href={href(locale, 'terms')} className="hover:text-bone">{d.terms}</Link>
-          {market ? <>{' · '}<MarketSwitch current={market} /></> : null}
+          {market ? <>{' · '}<MarketSwitch current={market} usCurrency={usCurrency} /></> : null}
         </p>
       </div>
     </footer>

@@ -44,5 +44,5 @@ export function AdminNewOrderEmail({ order }: { order: Order }) {
 }
 
 export function adminNewOrderSubject(order: Order) {
-  return `Nova narudžba #${order.orderNumber} – ${money(order.totalCents, 'hr', order.currency)}${order.currency === 'usd' ? ' (SAD)' : ''}`
+  return `Nova narudžba #${order.orderNumber} – ${money(order.totalCents, 'hr', order.currency)}${order.country === 'US' ? ' (SAD)' : ''}`
 }

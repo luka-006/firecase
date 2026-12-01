@@ -42,7 +42,7 @@ export function OrderReceivedEmail({
         </Text>
       </Section>
       {deliveryEstimate ? <Text style={{ ...muted, marginTop: 16 }}>{d.mailDeliveryEstimate(deliveryEstimate)}</Text> : null}
-      {order.currency === 'usd' ? null : <Text style={{ ...muted, marginTop: 8 }}>{d.freeOver(euros(FREE_SHIPPING_THRESHOLD_CENTS, l))}</Text>}
+      {order.country === 'US' ? null : <Text style={{ ...muted, marginTop: 8 }}>{d.freeOver(euros(FREE_SHIPPING_THRESHOLD_CENTS, l))}</Text>}
       <Text style={{ color: '#e8e4df', margin: '20px 0 0' }}>{d.mailOrderThanks}</Text>
     </EmailLayout>
   )

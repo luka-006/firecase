@@ -62,7 +62,7 @@ export async function sendAdminNewOrder(o: Order): Promise<SendMailResult> {
 export async function sendShipped(o: Order): Promise<SendMailResult> {
   const d = t(o.locale)
   const settings = await getSettingsFresh()
-  const delivery = o.currency === 'usd' ? settings.deliveryUs : o.locale === 'en' ? settings.deliveryEn : settings.deliveryHr
+  const delivery = o.country === 'US' ? settings.deliveryUs : o.locale === 'en' ? settings.deliveryEn : settings.deliveryHr
   return sendRendered(
     o.email,
     d.mailOrderShippedSubject,
