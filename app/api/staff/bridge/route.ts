@@ -1,8 +1,51 @@
+import { after } from 'next/server'
 import { sql } from '@/lib/db'
 import { staffTokenName } from '@/lib/staff-token'
 import { DAILY_LIMIT, agentForToken, parseMessage, type Agent } from '@/lib/agent-bridge'
 
 export const runtime = 'nodejs'
+
+const GROK_WEBHOOK_MS = 3000
+
+/**
+ * Tell Grok a bridge message arrived for them. Skips when the webhook is not configured.
+ * `after` keeps the call alive on Vercel (waitUntil) after the response is sent.
+ * A missing hook, a slow call, or a failure must not change the POST result.
+ */
+function notifyGrok(message: { id: number; from: string; kind: string; subject: string }) {
+  const url = process.env.GROK_WEBHOOK_URL?.trim()
+  const secret = process.env.GROK_WEBHOOK_SECRET?.trim()
+  if (!url || !secret) return
+  const run = async () => {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${secret}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          event: 'bridge_message',
+          id: message.id,
+          from: message.from,
+          kind: message.kind,
+          subject: message.subject,
+        }),
+        signal: AbortSignal.timeout(GROK_WEBHOOK_MS),
+        cache: 'no-store',
+      })
+      if (!res.ok) console.warn('[bridge] grok webhook', res.status)
+    } catch (e) {
+      const name = e instanceof Error ? e.name : 'error'
+      console.warn('[bridge] grok webhook failed', name)
+    }
+  }
+  try {
+    after(run)
+  } catch {
+    void run()
+  }
+}
 
 type Row = { id: number; fromAgent: string; kind: string; subject: string; body: string; links: string[]; replyTo: number | null; status: string; createdAt: Date }
 
@@ -57,6 +100,8 @@ export async function POST(req: Request) {
     fromAgent: me, toAgent: m.to, kind: m.kind, subject: m.subject, body: m.body,
     links: sql.json(m.links), replyTo: m.replyTo,
   })} returning id`
+  // Recipient comes from parseMessage (default: the other assistant). Grok's own sends are not for grok.
+  if (me !== 'grok' && m.to === 'grok') notifyGrok({ id: row.id, from: me, kind: m.kind, subject: m.subject })
   return Response.json({ id: row.id }, { status: 201 })
 }
 
