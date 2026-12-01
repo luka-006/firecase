@@ -102,7 +102,7 @@ export async function startCheckout(_: State, f: FormData): Promise<State> {
   if (!allowed.includes(c.country)) return { error: d.errors.country }
   if (us && (!isUsState(c.region) || !isUsZip(c.postal))) return { error: d.errors.usAddress }
   if (!us) c.region = ''
-  const market = us ? usMarket(s.usdRate) : EU_MARKET
+  const market = us ? usMarket(s.usdRate, s.usCurrency) : EU_MARKET
   const currency = market.currency
   /** Stored euro prices in the order's currency. Line by line, the same way the shop shows them. */
   const px = (eurCents: number) => marketCents(eurCents, market)
@@ -241,7 +241,7 @@ export async function startCheckout(_: State, f: FormData): Promise<State> {
       const [row] = await sql<{ id: number; orderNumber: number }[]>`insert into orders ${sql({
         publicId, orderNumber, userId: user?.id ?? null, ...c, items: sql.json(items as never),
         subtotalCents: subtotal, discountCents: discount, shippingCents: shipping, totalCents: total, locale,
-        currency, usdRate: us ? market.usdRate : null,
+        currency, usdRate: currency === 'usd' ? market.usdRate : null,
         metaAttribution: metaAttribution ? sql.json(metaAttribution) : null,
         discountCodeId: promo?.ok ? promo.id : null,
         promoCode: promo?.ok ? promo.code : '',

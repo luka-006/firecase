@@ -41,7 +41,7 @@ const hr: Record<LegalDoc, Doc> = {
 
         <h2>2. Proizvodi i cijene</h2>
         <p>Proizvodi su opisani i prikazani što je točnije moguće. Boje na fotografijama mogu se neznatno razlikovati od stvarnih zbog postavki zaslona.</p>
-        <p>Sve cijene iskazane su u eurima (EUR) i konačne su{s.shipUs ? '; u američkoj trgovini cijene su u američkim dolarima (USD)' : ''}. {SELLER.vatNoteHr}</p>
+        <p>Sve cijene iskazane su u eurima (EUR) i konačne su{s.shipUs && s.usCurrency === 'usd' ? '; u američkoj trgovini cijene su u američkim dolarima (USD)' : ''}. {SELLER.vatNoteHr}</p>
         <p>Troškovi dostave prikazuju se prije potvrde narudžbe. Kod sniženja uz sniženu cijenu navodi se i najniža cijena proizvoda u razdoblju od 30 dana prije sniženja. Za narudžbu vrijedi cijena važeća u trenutku slanja narudžbe. U slučaju očite pogreške u cijeni prodavatelj će kupca obavijestiti, a kupac može odustati od narudžbe uz povrat cjelokupnog plaćenog iznosa.</p>
 
         <h2>3. Narudžba i sklapanje ugovora</h2>
@@ -112,7 +112,7 @@ const hr: Record<LegalDoc, Doc> = {
           <li><b>Komunikacija:</b> sadržaj e-mailova koje nam pošaljete (npr. prigovori, povrati).</li>
           <li><b>Tehnički podaci:</b> anonimizirani statistički podaci o posjetima (Vercel Web Analytics, bez kolačića), sigurnosni zapisi poslužitelja te, samo uz vašu privolu, podaci o korištenju stranice putem Google Analyticsa (pseudonimizirani identifikator, stranice, uređaj, približna lokacija).</li>
           {euMetaPixelId() ? <li><b>Oglasi:</b> samo uz vašu privolu, Meta Pixel u pregledniku: pregledane stranice i proizvodi, košarica, početak kupnje i kupnja (iznos u eurima), IP adresa, preglednik i identifikatori Meta kolačića.</li> : null}
-          {s.shipUs ? <li><b>Oglasi (samo američka trgovina, cijene u dolarima):</b> samo uz vašu privolu, Meta Pixel i Meta Conversions API: pregledane stranice i proizvodi, košarica i kupnja, IP adresa, preglednik, identifikatori Meta kolačića te, kod kupnje, kriptografski sažeci (hash) e-pošte, telefona i adrese.</li> : null}
+          {s.shipUs ? <li><b>Oglasi (samo američka trgovina{s.usCurrency === 'usd' ? ', cijene u dolarima' : ''}):</b> samo uz vašu privolu, Meta Pixel i Meta Conversions API: pregledane stranice i proizvodi, košarica i kupnja, IP adresa, preglednik, identifikatori Meta kolačića te, kod kupnje, kriptografski sažeci (hash) e-pošte, telefona i adrese.</li> : null}
         </ul>
         <h2>3. Svrhe i pravne osnove</h2>
         <ul>
@@ -162,7 +162,7 @@ const hr: Record<LegalDoc, Doc> = {
     title: 'Kolačići',
     body: ({ s }) => (
       <>
-        <p>Kolačići su male datoteke koje stranica sprema u vaš preglednik. Nužni kolačići i lokalna pohrana potrebni su za rad stranice i za njih, sukladno Zakonu o elektroničkim komunikacijama, nije potrebna privola. Analitičke kolačiće (Google Analytics) postavljamo samo ako ih prihvatite u obavijesti o kolačićima.{euMetaPixelId() ? ' Uz vašu privolu koristimo Meta Pixel za mjerenje oglasa.' : ''}{s.shipUs ? ' U američkoj trgovini (cijene u dolarima), uz istu privolu, koristimo i Meta Pixel za mjerenje oglasa.' : ''}{!euMetaPixelId() && !s.shipUs ? ' Ne koristimo kolačiće za oglašavanje.' : ''}</p>
+        <p>Kolačići su male datoteke koje stranica sprema u vaš preglednik. Nužni kolačići i lokalna pohrana potrebni su za rad stranice i za njih, sukladno Zakonu o elektroničkim komunikacijama, nije potrebna privola. Analitičke kolačiće (Google Analytics) postavljamo samo ako ih prihvatite u obavijesti o kolačićima.{euMetaPixelId() ? ' Uz vašu privolu koristimo Meta Pixel za mjerenje oglasa.' : ''}{s.shipUs ? ` U američkoj trgovini${s.usCurrency === 'usd' ? ' (cijene u dolarima)' : ''}, uz istu privolu, koristimo i Meta Pixel za mjerenje oglasa.` : ''}{!euMetaPixelId() && !s.shipUs ? ' Ne koristimo kolačiće za oglašavanje.' : ''}</p>
         <h2>Nužni</h2>
         <table>
           <thead><tr><th>Naziv</th><th>Svrha</th><th>Trajanje</th></tr></thead>
@@ -208,7 +208,7 @@ const hr: Record<LegalDoc, Doc> = {
         <ul>
           <li>Dostavljamo na adrese u Republici Hrvatskoj{s.shipEu ? ' i u države članice EU navedene u blagajni' : ''}.</li>
           <li>Cijena dostave: <b>{money(s.shippingCents, locale)}</b>. Besplatna dostava za narudžbe od <b>{euros(s.freeThresholdCents, locale)}</b>, računa se prije popusta. Setovi označeni besplatnom dostavom šalju se bez naknade za dostavu.{FREE_SET_MIN ? ` Set koji složite sami od ${FREE_SET_MIN} ili više futrola također se šalje bez naknade za dostavu.` : ''}{s.shipEu ? ` Dostava u ostale države EU: ${money(s.euShippingCents, locale)}.` : ''}</li>
-          {s.shipUs ? <li>SAD (američka trgovina, cijene u dolarima): dostava <b>{money(s.usShippingCents, locale, 'usd')}</b>, besplatna za narudžbe od <b>{euros(s.usFreeThresholdCents, locale, 'usd')}</b>, očekivani rok <b>{s.deliveryUs}</b>. Američku carinu plaćamo mi i uključena je u cijenu.</li> : null}
+          {s.shipUs ? <li>SAD (američka trgovina{s.usCurrency === 'usd' ? ', cijene u dolarima' : ''}): dostava <b>{money(s.usShippingCents, locale, s.usCurrency)}</b>, besplatna za narudžbe od <b>{euros(s.usFreeThresholdCents, locale, s.usCurrency)}</b>, očekivani rok <b>{s.deliveryUs}</b>. Američku carinu plaćamo mi i uključena je u cijenu.</li> : null}
           <li>Očekivani rok dostave: <b>{s.deliveryHr}</b>, a najkasnije 30 dana od sklapanja ugovora.</li>
         </ul>
         <p>Za sva pitanja o dostavi pišite nam na <Mail />.</p>
@@ -281,7 +281,7 @@ const en: Record<LegalDoc, Doc> = {
 
         <h2>2. Products and prices</h2>
         <p>Products are described and shown as accurately as possible. Colours may differ slightly depending on your screen.</p>
-        <p>All prices are in euro (EUR) and are final{s.shipUs ? '; in the US store, prices are in US dollars (USD)' : ''}. {SELLER.vatNoteEn}</p>
+        <p>All prices are in euro (EUR) and are final{s.shipUs && s.usCurrency === 'usd' ? '; in the US store, prices are in US dollars (USD)' : ''}. {SELLER.vatNoteEn}</p>
         <p>Shipping costs are shown before the order is confirmed. For discounted products, the lowest price in the 30 days before the discount is also shown. The price valid at the time of the order applies. In case of an obvious pricing error, we will inform the buyer, who may cancel the order with a full refund.</p>
 
         <h2>3. Ordering and conclusion of the contract</h2>
@@ -350,7 +350,7 @@ const en: Record<LegalDoc, Doc> = {
           <li><b>Communication:</b> content of emails you send us (e.g. complaints, returns).</li>
           <li><b>Technical data:</b> anonymised visit statistics (Vercel Web Analytics, cookieless), server security logs and, only with your consent, usage data via Google Analytics (pseudonymous identifier, pages, device, approximate location).</li>
           {euMetaPixelId() ? <li><b>Advertising:</b> only with your consent, the Meta Pixel in your browser: pages and products viewed, cart, checkout and purchase (amount in euros), IP address, browser and Meta cookie identifiers.</li> : null}
-          {s.shipUs ? <li><b>Advertising (US store only, prices in US dollars):</b> only with your consent, the Meta Pixel and Meta Conversions API: pages and products viewed, cart and purchase, IP address, browser, Meta cookie identifiers and, for a purchase, cryptographic hashes of your email, phone and address.</li> : null}
+          {s.shipUs ? <li><b>Advertising (US store only{s.usCurrency === 'usd' ? ', prices in US dollars' : ''}):</b> only with your consent, the Meta Pixel and Meta Conversions API: pages and products viewed, cart and purchase, IP address, browser, Meta cookie identifiers and, for a purchase, cryptographic hashes of your email, phone and address.</li> : null}
         </ul>
         <h2>3. Purposes and legal bases</h2>
         <ul>
@@ -400,7 +400,7 @@ const en: Record<LegalDoc, Doc> = {
     title: 'Cookies',
     body: ({ s }) => (
       <>
-        <p>Cookies are small files a website stores in your browser. Necessary cookies and local storage are required for the site to work and, under Croatian law, do not require consent. Analytics cookies (Google Analytics) are only set if you accept them in the cookie notice.{euMetaPixelId() ? ' With your consent we use the Meta Pixel to measure ads.' : ''}{s.shipUs ? ' In the US store (prices in US dollars), the same consent also enables the Meta Pixel, which measures our ads.' : ''}{!euMetaPixelId() && !s.shipUs ? ' We do not use advertising cookies.' : ''}</p>
+        <p>Cookies are small files a website stores in your browser. Necessary cookies and local storage are required for the site to work and, under Croatian law, do not require consent. Analytics cookies (Google Analytics) are only set if you accept them in the cookie notice.{euMetaPixelId() ? ' With your consent we use the Meta Pixel to measure ads.' : ''}{s.shipUs ? ` In the US store${s.usCurrency === 'usd' ? ' (prices in US dollars)' : ''}, the same consent also enables the Meta Pixel, which measures our ads.` : ''}{!euMetaPixelId() && !s.shipUs ? ' We do not use advertising cookies.' : ''}</p>
         <h2>Necessary</h2>
         <table>
           <thead><tr><th>Name</th><th>Purpose</th><th>Duration</th></tr></thead>
@@ -447,7 +447,7 @@ const en: Record<LegalDoc, Doc> = {
         <ul>
           <li>We deliver to addresses in Croatia{s.shipEu ? ' and to the EU member states listed at checkout' : ''}.</li>
           <li>Shipping: <b>{money(s.shippingCents, locale)}</b>. Free for orders of <b>{euros(s.freeThresholdCents, locale)}</b>, calculated before discounts. Sets marked for free shipping are sent with no delivery charge.{FREE_SET_MIN ? ` A set you build yourself with ${FREE_SET_MIN} or more cases also ships with no delivery charge.` : ''}{s.shipEu ? ` Other EU countries: ${money(s.euShippingCents, locale)}.` : ''}</li>
-          {s.shipUs ? <li>United States (US store, prices in US dollars): shipping <b>{money(s.usShippingCents, locale, 'usd')}</b>, free for orders of <b>{euros(s.usFreeThresholdCents, locale, 'usd')}</b>, expected delivery <b>{s.deliveryUs}</b>. US import duties are paid by us and included in the price.</li> : null}
+          {s.shipUs ? <li>United States (US store{s.usCurrency === 'usd' ? ', prices in US dollars' : ''}): shipping <b>{money(s.usShippingCents, locale, s.usCurrency)}</b>, free for orders of <b>{euros(s.usFreeThresholdCents, locale, s.usCurrency)}</b>, expected delivery <b>{s.deliveryUs}</b>. US import duties are paid by us and included in the price.</li> : null}
           <li>Expected delivery time: <b>{s.deliveryEn}</b>, and no later than 30 days after the contract is concluded.</li>
         </ul>
         <p>For any delivery questions, email us at <Mail />.</p>

@@ -20,7 +20,7 @@ export function OrderShippedEmail({
       <Text style={heading}>{d.mailOrderNo(order.orderNumber)}</Text>
       <Text style={{ color: '#e8e4df', margin: '16px 0' }}>{d.mailOrderShippedLead}</Text>
       {deliveryEstimate ? <Text style={{ ...muted, marginTop: 0 }}>{d.mailDeliveryEstimate(deliveryEstimate)}</Text> : null}
-      {order.currency === 'usd' ? null : <Text style={{ ...muted, marginTop: 8 }}>{d.freeOver(euros(FREE_SHIPPING_THRESHOLD_CENTS, l))}</Text>}
+      {order.country === 'US' ? null : <Text style={{ ...muted, marginTop: 8 }}>{d.freeOver(euros(FREE_SHIPPING_THRESHOLD_CENTS, l))}</Text>}
       <Text style={{ color: '#e8e4df', margin: '20px 0 0' }}>{d.mailOrderThanks}</Text>
     </EmailLayout>
   )

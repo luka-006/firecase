@@ -17,13 +17,14 @@ export const MARKET_COOKIE = 'fc_market'
 /** Internal path segment for the English shop in dollars. Public URLs stay /en/... */
 export const US_SEGMENT = 'us'
 
-export function usMarket(usdRate: number): Market {
+export function usMarket(usdRate: number, currency: Currency = 'usd'): Market {
+  if (currency === 'eur') return { id: 'us', currency: 'eur', usdRate: 1 }
   return { id: 'us', currency: 'usd', usdRate: usdRate > 0 ? usdRate : 1 }
 }
 
 /** The market a page renders: the US shop only when it is switched on in admin. */
-export function marketFor(segment: string, s: { shipUs?: boolean; usdRate?: number }): Market {
-  return segment === US_SEGMENT && s.shipUs ? usMarket(s.usdRate ?? 1) : EU_MARKET
+export function marketFor(segment: string, s: { shipUs?: boolean; usdRate?: number; usCurrency?: Currency }): Market {
+  return segment === US_SEGMENT && s.shipUs ? usMarket(s.usdRate ?? 1, s.usCurrency ?? 'usd') : EU_MARKET
 }
 
 /** Euro cents to US cents: times the rate, then up to the next .99 (8.79 becomes 8.99). */

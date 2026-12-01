@@ -15,9 +15,11 @@ export type Settings = {
   autoAcceptProposals: boolean
   /** US shop: dollars on the English site for US visitors, delivery to the US only. Off until switched on in admin. */
   shipUs: boolean
+  /** Currency of the US shop. Euro: the same prices as in Europe. Dollar: euro price × usdRate. */
+  usCurrency: 'eur' | 'usd'
   /** Dollars per euro for shop prices; each price is rounded up to the next .99. */
   usdRate: number
-  /** US delivery in US cents, and the US subtotal (US cents) from which it is free. */
+  /** US delivery in cents of the US shop's currency, and the subtotal (same currency) from which it is free. */
   usShippingCents: number
   usFreeThresholdCents: number
   deliveryUs: string
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   announcementEn: '',
   autoAcceptProposals: false,
   shipUs: false,
+  usCurrency: 'eur',
   usdRate: 1.1,
   usShippingCents: 599,
   usFreeThresholdCents: 3500,

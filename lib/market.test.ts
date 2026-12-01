@@ -79,3 +79,10 @@ test('US address checks', () => {
   assert.equal(isUsZip('9021'), false)
   assert.equal(isUsZip('10000 Zagreb'), false)
 })
+
+test('US shop in euros: same prices as Europe, no rate', () => {
+  const m = marketFor('us', { shipUs: true, usdRate: 1.1, usCurrency: 'eur' })
+  assert.deepEqual(m, { id: 'us', currency: 'eur', usdRate: 1 })
+  assert.equal(marketCents(799, m), 799)
+  assert.deepEqual(marketFor('us', { shipUs: true, usdRate: 1.1, usCurrency: 'usd' }), usMarket(1.1))
+})

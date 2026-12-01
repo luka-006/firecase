@@ -579,6 +579,7 @@ export async function saveSettingsAction(_: State, f: FormData): Promise<State> 
     announcementHr: str(f, 'announcementHr'), announcementEn: str(f, 'announcementEn'),
     autoAcceptProposals: f.get('autoAcceptProposals') === 'on',
     shipUs: f.get('shipUs') === 'on',
+    usCurrency: str(f, 'usCurrency') === 'usd' ? 'usd' : 'eur',
     usdRate: Math.round(usdRate * 10000) / 10000,
     usShippingCents: usShipping,
     usFreeThresholdCents: usThreshold,

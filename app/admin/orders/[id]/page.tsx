@@ -58,7 +58,8 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
   const cur = (cents: number) => money(cents, 'hr', o.currency)
   const revenueEur = usd && o.usdRate ? Math.round(o.totalCents / o.usdRate) : o.totalCents
   // Stripe estimate: EEA cards 1.5% + 0.25 €; a US card in dollars about 3.25% + 2% conversion + 0.25 €.
-  const fee = Math.round(revenueEur * (usd ? 0.0525 : 0.015)) + 25
+  // A US card paying in euros: about 3.25% + 0.25 €, no conversion.
+  const fee = Math.round(revenueEur * (usd ? 0.0525 : o.country === 'US' ? 0.0325 : 0.015)) + 25
   const costKnown = lines.every((l) => l.cost !== null)
   const cost = lines.reduce((a, l) => a + (l.cost ?? 0) * l.qty, 0)
 

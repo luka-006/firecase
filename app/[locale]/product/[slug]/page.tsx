@@ -124,12 +124,12 @@ export default async function ProductPage({ params }: Props) {
       },
     } : {}),
     offers: {
-      '@type': 'Offer', priceCurrency: us ? 'USD' : 'EUR', price: (price(p.priceCents) / 100).toFixed(2), url: SITE_URL + href(locale, 'product', p.slug),
+      '@type': 'Offer', priceCurrency: m.currency.toUpperCase(), price: (price(p.priceCents) / 100).toFixed(2), url: SITE_URL + href(locale, 'product', p.slug),
       availability: soldOut ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition',
       shippingDetails: {
         '@type': 'OfferShippingDetails',
         shippingRate: us
-          ? { '@type': 'MonetaryAmount', value: (p.freeShipping || price(p.priceCents) >= s.usFreeThresholdCents ? 0 : s.usShippingCents / 100).toFixed(2), currency: 'USD' }
+          ? { '@type': 'MonetaryAmount', value: (p.freeShipping || price(p.priceCents) >= s.usFreeThresholdCents ? 0 : s.usShippingCents / 100).toFixed(2), currency: m.currency.toUpperCase() }
           : { '@type': 'MonetaryAmount', value: (p.freeShipping || p.priceCents >= s.freeThresholdCents ? 0 : s.shippingCents / 100).toFixed(2), currency: 'EUR' },
         shippingDestination: { '@type': 'DefinedRegion', addressCountry: us ? 'US' : 'HR' },
         deliveryTime: { '@type': 'ShippingDeliveryTime', handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 2, unitCode: 'DAY' },
