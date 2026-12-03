@@ -30,9 +30,9 @@ export function proxy(req: NextRequest) {
   const url = req.nextUrl.clone()
   url.pathname = toInternal(pathname)
   // Visitors outside HR/BA/RS/ME who open a Croatian page from outside the site get the English page.
-  // Email links (order, review, new password) and the contest rules stay Croatian.
+  // Email links (order, review, new password) stay Croatian.
   const hrPage = url.pathname === '/hr' || url.pathname.startsWith('/hr/')
-  const keepHr = /^\/hr\/(order|review|reset-password|natjecaj)(\/|$)/.test(url.pathname)
+  const keepHr = /^\/hr\/(order|review|reset-password)(\/|$)/.test(url.pathname)
   if (hrPage && !keepHr && sendToEnglish({
     method: req.method,
     country: req.headers.get('x-vercel-ip-country'),

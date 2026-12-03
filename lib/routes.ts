@@ -36,8 +36,6 @@ export const ROUTES = {
   returns: { internal: 'legal/returns', hr: 'povrat-i-reklamacije', en: 'returns' },
   withdrawal: { internal: 'legal/withdrawal', hr: 'obrazac-za-odustanak', en: 'withdrawal-form' },
   contact: { internal: 'legal/contact', hr: 'kontakt', en: 'contact' },
-  // Samo hrvatski tekst. /en/natjecaj namjerno nema prijevod.
-  contest: { internal: 'natjecaj', hr: 'natjecaj', en: 'natjecaj' },
 } as const
 export type RouteKey = keyof typeof ROUTES
 
@@ -90,7 +88,5 @@ export function hrefFromInternal(internalPath: string, locale: Locale): string {
 export function switchLocale(pathname: string, to: Locale): string {
   const normalized = pathname.startsWith('/') ? pathname : `/${pathname}`
   const internal = toInternal(normalized)
-  // The contest page is Croatian only (/en/natjecaj is a 404), so English goes to the English home page.
-  if (to === 'en' && internal.split('/').filter(Boolean)[1] === ROUTES.contest.internal) return href('en', 'home')
   return hrefFromInternal(internal, to)
 }
