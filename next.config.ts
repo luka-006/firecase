@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
       { source: '/proizvod/firecase-noir', destination: '/proizvod/noir', permanent: true },
       { source: '/en/product/firecase-classic', destination: '/en/product/zephyr', permanent: true },
       { source: '/en/product/firecase-noir', destination: '/en/product/noir', permanent: true },
+      { source: '/natjecaj', destination: '/', permanent: true },
+      { source: '/en/natjecaj', destination: '/en', permanent: true },
     ]
   },
   async headers() {
