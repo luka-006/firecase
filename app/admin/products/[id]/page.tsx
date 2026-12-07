@@ -13,6 +13,9 @@ import { pickedVariantIndex, setRefColourMissing } from '@/lib/manual-set'
 import { deleteProduct } from '../../actions'
 import type { Product } from '@/lib/types'
 import { DbError } from '@/components/admin/DbError'
+import { WarehouseRow } from '@/components/admin/WarehouseRow'
+import { warehouseRows } from '@/lib/warehouse-db'
+import { wkey } from '@/lib/warehouse'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,6 +38,8 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
     included = await getProductsByIdsAll(p.setItems.map((item) => item.productId))
   }
   const cases = p?.kind === 'set' ? await composerCases() : null
+  const stockRows = p && p.kind !== 'set' ? await warehouseRows([p.id]).catch(() => []) : []
+  const stockOf = new Map(stockRows.map((r) => [wkey(r.productId, r.variant), r.qty]))
   const setQuote = p?.kind === 'set'
     ? quoteSet(p.priceCents, (p.setItems ?? []).map((ref) => {
       const item = included.find((row) => row.id === ref.productId)
@@ -97,6 +102,17 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
             />
           </div>
         </details>
+      )}
+      {p && p.kind !== 'set' && (
+        <section className="card p-5">
+          <h2 className="font-medium">Zaliha u Hrvatskoj</h2>
+          <p className="mt-1 text-xs text-mute">Komadi u skladištu u Hrvatskoj, po boji. To nije „Zaliha” u obrascu ispod, koja samo označava rasprodano. <Link href="/admin/zalihe" className="link">Sve zalihe</Link></p>
+          <ul className="mt-2 divide-y divide-line">
+            {(p.variants.length ? p.variants.map((v) => v.hr) : ['']).map((v) => (
+              <WarehouseRow key={v || '-'} productId={p.id} variant={v} label={v || 'Bez boje'} qty={stockOf.get(wkey(p.id, v)) ?? 0} />
+            ))}
+          </ul>
+        </section>
       )}
       <ProductForm p={p} proposalId={proposalId} initial={initial} />
       {p && (

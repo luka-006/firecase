@@ -13,7 +13,8 @@ export const LEGAL_DATE = { hr: '30. studenoga 2026.', en: '30 November 2026' }
 export const LEGAL_DOCS = ['terms', 'privacy', 'cookies', 'shipping', 'returns', 'withdrawal', 'contact'] as const
 export type LegalDoc = (typeof LEGAL_DOCS)[number]
 
-type Ctx = { s: Settings; locale: Locale }
+/** stocked: some case is in the Croatian warehouse, so its shorter delivery time is mentioned. */
+type Ctx = { s: Settings; locale: Locale; stocked?: boolean }
 type Doc = { title: string; intro?: string; close?: string; body: (c: Ctx) => React.ReactNode }
 
 const Seller = ({ en, phone }: { en?: boolean; phone?: boolean }) => (
@@ -32,7 +33,7 @@ const Mail = () => <a href={`mailto:${SELLER.email}`}>{SELLER.email}</a>
 const hr: Record<LegalDoc, Doc> = {
   terms: {
     title: 'Uvjeti poslovanja',
-    body: ({ s, locale }) => (
+    body: ({ s, locale, stocked }) => (
       <>
         <h2>1. Opće odredbe</h2>
         <p>Ovi Uvjeti poslovanja uređuju prodaju proizvoda putem internetske trgovine Firecase (dalje: Trgovina). Prodavatelj je:</p>
@@ -59,7 +60,7 @@ const hr: Record<LegalDoc, Doc> = {
 
         <h2>5. Dostava</h2>
         <p>Dostava je moguća na adrese u Republici Hrvatskoj{s.shipEu ? ' te u države članice Europske unije navedene u blagajni' : ''}. Cijena dostave unutar Hrvatske iznosi {money(s.shippingCents, locale)}. Besplatna dostava za narudžbe od {euros(s.freeThresholdCents, locale)}, računa se prije popusta. Setovi označeni besplatnom dostavom šalju se bez naknade za dostavu.{FREE_SET_MIN ? ` Set koji kupac sam složi od ${FREE_SET_MIN} ili više futrola također se šalje bez naknade za dostavu.` : ''}{s.shipEu ? ` Dostava u ostale države EU iznosi ${money(s.euShippingCents, locale)}.` : ''}{s.shipUs ? ` Dostava u SAD moguća je iz američke trgovine s cijenama u dolarima: dostava ${money(s.usShippingCents, locale, 'usd')}, besplatna za narudžbe od ${euros(s.usFreeThresholdCents, locale, 'usd')}, očekivani rok ${s.deliveryUs}. Američku carinu plaćamo mi i uključena je u cijenu.` : ''}</p>
-        <p>Očekivani rok dostave je {s.deliveryHr}. Prodavatelj će robu isporučiti najkasnije u roku od 30 dana od sklapanja ugovora. Ako to ne bude moguće, kupca će obavijestiti, a kupac ima pravo raskinuti ugovor i dobiti povrat plaćenog iznosa bez odgode.</p>
+        <p>Očekivani rok dostave je {s.deliveryHr}.{stocked ? ` Za futrole koje imamo na zalihi u Hrvatskoj rok je ${s.deliveryStockHr}, što je navedeno na stranici proizvoda i u blagajni.` : ''} Prodavatelj će robu isporučiti najkasnije u roku od 30 dana od sklapanja ugovora. Ako to ne bude moguće, kupca će obavijestiti, a kupac ima pravo raskinuti ugovor i dobiti povrat plaćenog iznosa bez odgode.</p>
         <p>Rizik od propasti ili oštećenja robe prelazi na potrošača kad on ili treća osoba koju je odredio (osim prijevoznika) preuzme robu. Ako je paket vidljivo oštećen, preporučujemo da to odmah prijavite dostavljaču i javite nam se na <Mail />.</p>
 
         <h2>6. Pravo na jednostrani raskid ugovora</h2>
@@ -204,13 +205,14 @@ const hr: Record<LegalDoc, Doc> = {
 
   shipping: {
     title: 'Dostava',
-    body: ({ s, locale }) => (
+    body: ({ s, locale, stocked }) => (
       <>
         <ul>
           <li>Dostavljamo na adrese u Republici Hrvatskoj{s.shipEu ? ' i u države članice EU navedene u blagajni' : ''}.</li>
           <li>Cijena dostave: <b>{money(s.shippingCents, locale)}</b>. Besplatna dostava za narudžbe od <b>{euros(s.freeThresholdCents, locale)}</b>, računa se prije popusta. Setovi označeni besplatnom dostavom šalju se bez naknade za dostavu.{FREE_SET_MIN ? ` Set koji složite sami od ${FREE_SET_MIN} ili više futrola također se šalje bez naknade za dostavu.` : ''}{s.shipEu ? ` Dostava u ostale države EU: ${money(s.euShippingCents, locale)}.` : ''}</li>
           {s.shipUs ? <li>SAD (američka trgovina{s.usCurrency === 'usd' ? ', cijene u dolarima' : ''}): dostava <b>{money(s.usShippingCents, locale, s.usCurrency)}</b>, besplatna za narudžbe od <b>{euros(s.usFreeThresholdCents, locale, s.usCurrency)}</b>, očekivani rok <b>{s.deliveryUs}</b>. Američku carinu plaćamo mi i uključena je u cijenu.</li> : null}
           <li>Očekivani rok dostave: <b>{s.deliveryHr}</b>, a najkasnije 30 dana od sklapanja ugovora.</li>
+          {stocked ? <li>Futrole koje imamo na zalihi u Hrvatskoj: <b>{s.deliveryStockHr}</b>. Rok za svaku futrolu piše na stranici proizvoda i u blagajni.</li> : null}
         </ul>
         <p>Za sva pitanja o dostavi pišite nam na <Mail />.</p>
       </>
@@ -272,7 +274,7 @@ const hr: Record<LegalDoc, Doc> = {
 const en: Record<LegalDoc, Doc> = {
   terms: {
     title: 'Terms and Conditions',
-    body: ({ s, locale }) => (
+    body: ({ s, locale, stocked }) => (
       <>
         <p><i>This is an English translation for information purposes. In case of any discrepancy, the Croatian version prevails.</i></p>
         <h2>1. General</h2>
@@ -299,7 +301,7 @@ const en: Record<LegalDoc, Doc> = {
 
         <h2>5. Delivery</h2>
         <p>We deliver to addresses in Croatia{s.shipEu ? ' and to the EU member states listed at checkout' : ''}. Shipping within Croatia costs {money(s.shippingCents, locale)}. Free shipping for orders of {euros(s.freeThresholdCents, locale)}, calculated before discounts. Sets marked for free shipping are sent with no delivery charge.{FREE_SET_MIN ? ` A set the buyer builds with ${FREE_SET_MIN} or more cases also ships with no delivery charge.` : ''}{s.shipEu ? ` Shipping to other EU countries costs ${money(s.euShippingCents, locale)}.` : ''}{s.shipUs ? ` We also deliver to the United States from the US store, priced in US dollars: shipping ${money(s.usShippingCents, locale, 'usd')}, free for orders of ${euros(s.usFreeThresholdCents, locale, 'usd')}, expected delivery ${s.deliveryUs}. US import duties are paid by us and included in the price.` : ''}</p>
-        <p>Expected delivery time is {s.deliveryEn}. Goods will be delivered no later than 30 days after the contract is concluded. If this is not possible, we will inform the buyer, who may terminate the contract and receive a refund without delay.</p>
+        <p>Expected delivery time is {s.deliveryEn}.{stocked ? ` For cases we keep in stock in Croatia it is ${s.deliveryStockEn}, as shown on the product page and at checkout.` : ''} Goods will be delivered no later than 30 days after the contract is concluded. If this is not possible, we will inform the buyer, who may terminate the contract and receive a refund without delay.</p>
         <p>The risk of loss or damage passes to the consumer when they, or a third party designated by them (other than the carrier), take possession of the goods. If a parcel is visibly damaged, please report it to the courier and contact us at <Mail />.</p>
 
         <h2>6. Right of withdrawal</h2>
@@ -444,13 +446,14 @@ const en: Record<LegalDoc, Doc> = {
 
   shipping: {
     title: 'Shipping',
-    body: ({ s, locale }) => (
+    body: ({ s, locale, stocked }) => (
       <>
         <ul>
           <li>We deliver to addresses in Croatia{s.shipEu ? ' and to the EU member states listed at checkout' : ''}.</li>
           <li>Shipping: <b>{money(s.shippingCents, locale)}</b>. Free for orders of <b>{euros(s.freeThresholdCents, locale)}</b>, calculated before discounts. Sets marked for free shipping are sent with no delivery charge.{FREE_SET_MIN ? ` A set you build yourself with ${FREE_SET_MIN} or more cases also ships with no delivery charge.` : ''}{s.shipEu ? ` Other EU countries: ${money(s.euShippingCents, locale)}.` : ''}</li>
           {s.shipUs ? <li>United States (US store{s.usCurrency === 'usd' ? ', prices in US dollars' : ''}): shipping <b>{money(s.usShippingCents, locale, s.usCurrency)}</b>, free for orders of <b>{euros(s.usFreeThresholdCents, locale, s.usCurrency)}</b>, expected delivery <b>{s.deliveryUs}</b>. US import duties are paid by us and included in the price.</li> : null}
           <li>Expected delivery time: <b>{s.deliveryEn}</b>, and no later than 30 days after the contract is concluded.</li>
+          {stocked ? <li>Cases we keep in stock in Croatia: <b>{s.deliveryStockEn}</b>. The delivery time of each case is shown on its product page and at checkout.</li> : null}
         </ul>
         <p>For any delivery questions, email us at <Mail />.</p>
       </>

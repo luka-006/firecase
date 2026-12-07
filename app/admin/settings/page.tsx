@@ -20,6 +20,9 @@ export default async function SettingsPage() {
           <Field label="Besplatna dostava od (€)" name="threshold" defaultValue={eur(s.freeThresholdCents)} inputMode="decimal" />
           <Field label="Rok dostave (HR)" name="deliveryHr" defaultValue={s.deliveryHr} />
           <Field label="Rok dostave (EN)" name="deliveryEn" defaultValue={s.deliveryEn} />
+          <Field label="Rok dostave sa zalihe (HR)" name="deliveryStockHr" defaultValue={s.deliveryStockHr} />
+          <Field label="Rok dostave sa zalihe (EN)" name="deliveryStockEn" defaultValue={s.deliveryStockEn} />
+          <p className="text-xs text-mute sm:col-span-2">Rok sa zalihe vrijedi za futrole koje imaju zalihu u Hrvatskoj (Admin → Zalihe). Dok nijedna futrola nema zalihu, kupci ga nigdje ne vide.</p>
           <label className="flex items-center gap-3 text-sm"><input type="checkbox" name="shipEu" defaultChecked={s.shipEu} className="size-4 accent-[#d08a2e]" /> Dostava u ostale države EU</label>
           <Field label="Cijena dostave EU (€)" name="euShipping" defaultValue={eur(s.euShippingCents)} inputMode="decimal" />
           </div>

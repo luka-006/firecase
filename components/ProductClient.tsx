@@ -19,6 +19,7 @@ import { t } from '@/lib/dict'
 import { isOptionSoldOut, optionStock } from '@/lib/stock'
 import { photoForVariant } from '@/lib/variants'
 import type { Variant } from '@/lib/types'
+import { VARIANT_PICK_EVENT, type VariantPick } from './ProductDelivery'
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
@@ -214,6 +215,9 @@ export function BuyBox({ locale, product, previewAside, onEngraving, setOnly, se
   useEffect(() => {
     onEngraving?.({ text: engravingShown, font: engravingFont, metal: engravingMetal })
   }, [onEngraving, engravingShown, engravingFont, engravingMetal])
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent<VariantPick>(VARIANT_PICK_EVENT, { detail: { productId: product.id, vi } }))
+  }, [product.id, vi])
   const { price, market } = useMarket()
   const viewed = useRef<string | null>(null)
   useEffect(() => {

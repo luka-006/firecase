@@ -6,6 +6,8 @@ import { useCart, useMarket } from './CartProvider'
 import { FreeShippingBar, SetPartsText, SetThumb } from './CartLines'
 import { UpsellPopup, type UpsellProduct } from './UpsellPopup'
 import { Field } from './Ui'
+import { DeliveryNotice, type DeliveryTimes } from './DeliveryNotice'
+import { EMPTY_WAREHOUSE, type WarehouseInfo } from '@/lib/warehouse'
 import { lookupPromo, startCheckout } from '@/app/actions'
 import { priceOrder, UPSELL_SEEN_KEY, UPSELL_SUBTOTAL_LIMIT_CENTS } from '@/lib/commerce'
 import { cartHasFreeShipping } from '@/lib/setovi'
@@ -22,9 +24,12 @@ type Props = {
   ship: { shippingCents: number; freeThresholdCents: number; euShippingCents: number; usShippingCents: number; usFreeThresholdCents: number }
   delivery: string
   upsellProducts: UpsellProduct[]
+  /** Croatian warehouse stock and the two delivery times. Absent in the US shop. */
+  warehouse?: WarehouseInfo
+  times?: DeliveryTimes
 }
 
-export function CheckoutForm({ locale, defaults, loggedIn, countries, ship, delivery, upsellProducts }: Props) {
+export function CheckoutForm({ locale, defaults, loggedIn, countries, ship, delivery, upsellProducts, warehouse = EMPTY_WAREHOUSE, times }: Props) {
   const d = t(locale)
   const { items, subtotal, count, discount, add, upsell } = useCart()
   const { price, fmt, market } = useMarket()
@@ -189,7 +194,9 @@ export function CheckoutForm({ locale, defaults, loggedIn, countries, ship, deli
           {priced.promoDiscountCents > 0 && <div className="flex justify-between"><span className="text-mute">{d.promoDiscount}{activePromo ? ` ${activePromo.code}` : ''}</span><span className="tabular-nums">{money(-priced.promoDiscountCents, locale)}</span></div>}
           {priced.upsellDiscountCents === 0 && priced.promoDiscountCents === 0 && discount > 0 && <div className="flex justify-between"><span className="text-mute">{d.discount}</span><span className="tabular-nums">{money(-discount, locale)}</span></div>}
           <div className="flex justify-between"><span className="text-mute">{d.shipping}</span><span className="tabular-nums">{shipping ? money(shipping, locale) : d.free}</span></div>
-          <p className="text-xs text-mute">{d.deliveryTime}: {delivery}</p>
+          {country === 'HR' && times
+            ? <DeliveryNotice items={items} info={warehouse} times={times} locale={locale} fallback={<p className="text-xs text-mute">{d.deliveryTime}: {delivery}</p>} />
+            : <p className="text-xs text-mute">{d.deliveryTime}: {delivery}</p>}
         </div>
         <div className="flex justify-between border-t border-line pt-4 text-base font-medium"><span>{d.total}</span><span className="tabular-nums">{money(priced.totalCents, locale)}</span></div>
         <label className="flex gap-3 text-xs leading-relaxed text-bone/75">

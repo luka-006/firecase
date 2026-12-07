@@ -8,6 +8,8 @@ import { LEGAL, LEGAL_DOCS, type LegalDoc } from '@/lib/legal'
 import { getSettings } from '@/lib/settings'
 import { href, PAGE_SEGMENTS, type Locale, type RouteKey, pageLocale } from '@/lib/routes'
 import { contactMetaDescription } from '@/lib/seo'
+import { getWarehouseInfo } from '@/lib/warehouse-db'
+import { warehouseActive } from '@/lib/warehouse'
 
 export const revalidate = 300
 export function generateStaticParams() {
@@ -35,13 +37,13 @@ export default async function LegalPage({ params }: Props) {
   const locale = pageLocale(l)
   const d = LEGAL[locale]?.[doc as LegalDoc]
   if (!d) notFound()
-  const s = await getSettings()
+  const [s, warehouse] = await Promise.all([getSettings(), getWarehouseInfo()])
   return (
     <>
       <PageHead eyebrow={t(locale).footerInfo} title={d.title} intro={d.intro} />
       <div className="container-x grid gap-16 pt-12 lg:grid-cols-[1fr_15rem]">
         <div>
-          <div className="prose-legal">{d.body({ s, locale })}</div>
+          <div className="prose-legal">{d.body({ s, locale, stocked: warehouseActive(warehouse.stock) })}</div>
           {d.close && <p className="mt-14 max-w-xl text-[15px] leading-relaxed text-bone/80">{d.close}</p>}
           {doc === 'withdrawal' && <PrintButton label={locale === 'en' ? 'Print / save as PDF' : 'Ispiši / spremi kao PDF'} />}
         </div>

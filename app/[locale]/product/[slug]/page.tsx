@@ -21,8 +21,11 @@ import { loc } from '@/lib/types'
 import { t } from '@/lib/dict'
 import { SITE_URL } from '@/lib/config'
 import { baseOpenGraph, lighterModels, productMetaDescription, productSeoTitle } from '@/lib/seo'
-import { isSoldOut } from '@/lib/stock'
+import { isOptionSoldOut, isSoldOut } from '@/lib/stock'
 import { publicVariants } from '@/lib/variants'
+import { getWarehouseInfo } from '@/lib/warehouse-db'
+import { pieceInStock, warehouseActive, wkey } from '@/lib/warehouse'
+import { ProductDelivery } from '@/components/ProductDelivery'
 
 export const revalidate = 300
 export function generateStaticParams() {
@@ -92,6 +95,18 @@ export default async function ProductPage({ params }: Props) {
     : null
   const setBlocked = p.kind === 'set' && setRefs.some((ref, index) => setRefBlocked(ref, included[index]))
   const reviewBundle = await getProductReviewBundle(p.id)
+  // Croatian warehouse: the delivery time under the price follows the picked colour. Nothing shows while no case has stock.
+  const warehouse = us ? null : await getWarehouseInfo()
+  const stockLine = warehouse && warehouseActive(warehouse.stock)
+    ? {
+      inStock: p.kind === 'set'
+        ? [pieceInStock(warehouse.stock, setRefs.map((ref) => ({ productId: ref.productId, variant: ref.colour ?? '' })))]
+        : p.variants.length
+          ? p.variants.map((v) => (warehouse.stock[wkey(p.id, v.hr)] ?? 0) > 0)
+          : [(warehouse.stock[wkey(p.id)] ?? 0) > 0],
+      initial: p.variants.length ? Math.max(0, p.variants.findIndex((_, i) => !isOptionSoldOut(p, i))) : -1,
+    }
+    : null
   const d = t(locale)
   // Plain cases go to the cart on their own and can also go into "Napravi svoj set" (only into a set while SINGLE_CASES_FOR_SALE is off); sets and engraved cases keep their own button.
   const setOnly = soldOnlyInSet(p)
@@ -168,6 +183,10 @@ export default async function ProductPage({ params }: Props) {
             <span className={`font-mono text-2xl tabular-nums ${p.compareCents ? 'text-flame-2' : ''}`}>{show(p.priceCents)}</span>
             {p.compareCents && <span className="text-mute line-through tabular-nums">{show(p.compareCents)}</span>}
           </div>
+          {stockLine && (
+            <ProductDelivery productId={p.id} label={d.deliveryTime} inStock={stockLine.inStock} initial={stockLine.initial}
+              fast={locale === 'en' ? s.deliveryStockEn : s.deliveryStockHr} slow={locale === 'en' ? s.deliveryEn : s.deliveryHr} />
+          )}
           {reviewBundle.count > 0 && (
             <a href="#recenzije" className="mt-4 inline-flex items-center gap-2">
               <Stars value={reviewBundle.average} label={d.reviewOutOf5(formatRating(reviewBundle.average))} className="size-3.5" />

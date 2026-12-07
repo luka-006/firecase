@@ -6,8 +6,10 @@ import { cartHasFreeShipping } from '@/lib/setovi'
 import { href, type Locale } from '@/lib/routes'
 import { t } from '@/lib/dict'
 import { PageHead } from './PageHead'
+import { DeliveryNotice, type DeliveryTimes } from './DeliveryNotice'
+import { EMPTY_WAREHOUSE, type WarehouseInfo } from '@/lib/warehouse'
 
-export function CartView({ locale }: { locale: Locale }) {
+export function CartView({ locale, warehouse = EMPTY_WAREHOUSE, times }: { locale: Locale; warehouse?: WarehouseInfo; times?: DeliveryTimes }) {
   const { items, subtotal, discount, shipping } = useCart()
   const { fmt, market } = useMarket()
   const money = (cents: number, l: string) => fmt(cents, l)
@@ -31,6 +33,7 @@ export function CartView({ locale }: { locale: Locale }) {
             <div className="flex justify-between text-sm"><span className="text-mute">{d.subtotal}</span><span className="tabular-nums">{money(subtotal, locale)}</span></div>
             {discount > 0 && <div className="flex justify-between text-sm"><span className="text-mute">{d.discount}</span><span className="tabular-nums">{money(-discount, locale)}</span></div>}
             <div className="flex justify-between text-sm"><span className="text-mute">{d.shipping} ({market.id === 'us' ? 'US' : 'HR'})</span><span className="tabular-nums">{ship ? money(ship, locale) : d.free}</span></div>
+            {market.id !== 'us' && times && <DeliveryNotice items={items} info={warehouse} times={times} locale={locale} />}
             <div className="flex justify-between border-t border-line pt-4 font-medium"><span>{d.total}</span><span className="tabular-nums">{money(subtotal - discount + ship, locale)}</span></div>
             <Link href={href(locale, 'checkout')} className="btn w-full">{d.goToCheckout}</Link>
           </aside>

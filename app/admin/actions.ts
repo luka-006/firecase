@@ -576,6 +576,7 @@ export async function saveSettingsAction(_: State, f: FormData): Promise<State> 
   const s: Settings = {
     shippingCents: shipping, freeThresholdCents: threshold, shipEu: f.get('shipEu') === 'on', euShippingCents: eu,
     deliveryHr: str(f, 'deliveryHr'), deliveryEn: str(f, 'deliveryEn'),
+    deliveryStockHr: str(f, 'deliveryStockHr') || '1 do 5 dana', deliveryStockEn: str(f, 'deliveryStockEn') || '1 to 5 days',
     announcementHr: str(f, 'announcementHr'), announcementEn: str(f, 'announcementEn'),
     autoAcceptProposals: f.get('autoAcceptProposals') === 'on',
     shipUs: f.get('shipUs') === 'on',

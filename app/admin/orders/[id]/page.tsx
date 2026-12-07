@@ -16,6 +16,8 @@ import { href } from '@/lib/routes'
 import { supplierViewLines } from '@/lib/set-order'
 import { supplierAddressFields } from '@/lib/supplier-order'
 import { engraveFontLabel } from '@/lib/engrave-fonts'
+import { lineCoverage, lineSource, warehouseActive } from '@/lib/warehouse'
+import { getWarehouseInfo } from '@/lib/warehouse-db'
 import type { DiscountCode, Invoice, Order, Product } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -51,6 +53,15 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
 
   const lines = supplierViewLines(o.items, products)
   const sizeNotes = o.items.filter((item) => item.sizeMix)
+  // Croatian warehouse: where each line ships from. Shown once the warehouse is in use.
+  const stockCover = o.warehouseLines ? lineCoverage(o.warehouseLines, o.items.length) : null
+  const showSource = !!stockCover && (stockCover.some((c) => c.taken > 0) || warehouseActive((await getWarehouseInfo()).stock))
+  const sourceLabel = (idx: number) => {
+    const c = stockCover?.[idx]
+    if (!showSource || !c || c.need <= 0) return ''
+    const src = lineSource(c)
+    return src === 'stock' ? 'sa zalihe' : src === 'china' ? 'iz Kine' : `sa zalihe ${c.taken} od ${c.need}`
+  }
   const stage = orderStage(o)
   const paid = ['paid', 'shipped', 'delivered'].includes(o.status)
   // Order amounts are in the order's currency; fee, cost and profit are in euros.
@@ -114,7 +125,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
               {o.items.map((i, idx) => (
                 <li key={idx} className="py-2.5">
                   <div className="flex justify-between gap-4">
-                    <span>{i.name}{i.variant && <span className="text-mute"> ({i.variant})</span>} × {i.qty}</span>
+                    <span>{i.name}{i.variant && <span className="text-mute"> ({i.variant})</span>} × {i.qty}{sourceLabel(idx) ? <span className="ml-2 font-mono text-[10px] uppercase tracking-wider text-flame">{sourceLabel(idx)}</span> : null}</span>
                     <span className="font-mono tabular-nums">{cur(i.unitCents * i.qty)}</span>
                   </div>
                   {i.components?.length ? (

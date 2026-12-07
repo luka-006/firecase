@@ -1,4 +1,5 @@
 import type { Locale } from './routes'
+import type { WarehouseLine } from './warehouse'
 
 // sup = točan tekst opcije kod dobavljača (npr. "No2 silver grey")
 // supplierSku / supplierNote = neobavezno, samo admin
@@ -167,6 +168,8 @@ export type Order = {
   usdRate: number | null
   /** US state for US orders. */
   region: string
+  /** What the order took from the Croatian warehouse when paid (null: nothing taken or not a Croatian order). */
+  warehouseLines?: WarehouseLine[] | null
   /** Browser ids for Meta; consent is the cookie choice at checkout ('all' or 'necessary'). */
   metaAttribution: { fbp?: string; fbc?: string; ip?: string; ua?: string; consent?: string } | null
   metaCapiSentAt: Date | null

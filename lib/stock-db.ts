@@ -3,6 +3,7 @@ import { revalidateTag } from 'next/cache'
 import { sql } from './db'
 import { orderStockGroups } from './setovi'
 import { moveStock } from './stock'
+import { moveWarehouse } from './warehouse'
 import type { Order, Variant } from './types'
 
 /** Takes stock when an order is paid, and puts it back on storno or cancel. Idempotent via orders.stock_adjusted. */
@@ -21,6 +22,8 @@ export async function adjustOrderStock(orderId: number, direction: 'take' | 'giv
       const next = moveStock({ stock: row.stock, variants: row.variants ?? [] }, group.lines, direction === 'take' ? -1 : 1)
       await tx`update products set stock = ${next.stock}, variants = ${sql.json(next.variants as never)}, updated_at = now() where id = ${group.productId}`
     }
+    // Croatian warehouse pieces move in the same transaction, so they are taken or put back exactly once.
+    await moveWarehouse(tx, orderId, direction)
     return true
   })
   if (changed) revalidateTag('products', 'max')

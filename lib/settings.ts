@@ -10,6 +10,9 @@ export type Settings = {
   euShippingCents: number
   deliveryHr: string
   deliveryEn: string
+  /** Croatia, for cases in the Croatian warehouse. Shown only while some case has stock. */
+  deliveryStockHr: string
+  deliveryStockEn: string
   announcementHr: string
   announcementEn: string
   autoAcceptProposals: boolean
@@ -32,6 +35,8 @@ export const DEFAULT_SETTINGS: Settings = {
   euShippingCents: 999,
   deliveryHr: '8–16 dana',
   deliveryEn: '8–16 days',
+  deliveryStockHr: '1 do 5 dana',
+  deliveryStockEn: '1 to 5 days',
   announcementHr: '',
   announcementEn: '',
   autoAcceptProposals: false,
