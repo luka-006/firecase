@@ -7,6 +7,7 @@ import { getInvoicesForOrder } from '@/lib/invoice'
 import { money, formatDateTime } from '@/lib/money'
 import { Status, orderStage } from '@/components/admin/Status'
 import { SupplierOrderPanel } from '@/components/admin/SupplierOrderPanel'
+import { BuckydropOrderPanel } from '@/components/admin/BuckydropOrderPanel'
 import { ActionForm } from '@/components/Ui'
 import { DbError } from '@/components/admin/DbError'
 import { MAX_AUTO_ATTEMPTS } from '@/lib/invoice/retry-policy'
@@ -69,7 +70,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
         <Link href="/admin/orders" className="text-sm text-mute hover:text-bone">← Narudžbe</Link>
         <h1 className="h-display text-2xl">Narudžba #{o.orderNumber}</h1>
         <Status s={stage} />
-        {o.supplierOrder?.trim() ? <span className="font-mono text-sm text-mute">1688 {o.supplierOrder.trim()}</span> : null}
+        {o.supplierOrder?.trim() ? <span className="font-mono text-sm text-mute">{o.bdShopOrderNo && o.supplierOrder.trim() === o.bdShopOrderNo ? 'BuckyDrop' : '1688'} {o.supplierOrder.trim()}</span> : null}
         <span className="text-xs text-mute">{formatDateTime(o.createdAt)} · {o.paymentMethod ?? 'nije plaćeno'}</span>
       </div>
 
@@ -81,11 +82,27 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
               {sizeNotes.map((item) => (
                 <p key={`${item.productId}-${item.slug}`} className="text-sm text-bone/80">Veličine ({item.name}): {item.sizeMix}</p>
               ))}
+              <BuckydropOrderPanel
+                orderId={o.id}
+                sent={{
+                  status: o.bdStatus ?? '',
+                  shopOrderNo: o.bdShopOrderNo ?? '',
+                  partnerNo: o.bdPartnerNo ?? '',
+                  note: o.bdNote ?? '',
+                  channel: o.bdChannel ?? '',
+                  estimateFen: o.bdEstimateFen ?? null,
+                  sentAt: o.bdSentAt ? new Date(o.bdSentAt).toISOString() : null,
+                  packageCode: o.bdPackageCode ?? '',
+                  tracking: o.tracking ?? '',
+                }}
+              />
+              <p className="label mb-0">Ručno na 1688</p>
               <SupplierOrderPanel
                 lines={lines}
                 fields={supplierAddressFields(o)}
                 orderId={o.id}
                 supplierOrder={o.supplierOrder}
+                bdShopOrderNo={o.bdShopOrderNo ?? ''}
                 saveAction={setSupplierOrder}
               />
             </section>
@@ -94,6 +111,12 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
           {(o.status === 'paid' || o.status === 'shipped') && (
             <section className="card space-y-4 p-5">
               {stepTitle(2, o.status === 'paid' ? 'Potvrdi slanje' : 'Poslano', o.status === 'shipped')}
+              {o.tracking?.trim() ? (
+                <p className="text-sm">
+                  Broj za praćenje{o.carrier ? ` (${o.carrier})` : ''}: <span className="font-mono">{o.tracking.trim()}</span>
+                  {o.trackingUrl ? <> · <a href={o.trackingUrl} target="_blank" rel="noopener noreferrer" className="underline">Prati</a></> : null}
+                </p>
+              ) : null}
               <ConfirmShipForm
                 orderId={o.id}
                 status={o.status}

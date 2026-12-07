@@ -73,6 +73,10 @@ export type BdChannel = {
   maxTimeInTransit?: number
   available?: boolean
   unavailableReason?: string
+  /** 1 when the line covers import duties. */
+  isTariffCover?: number
+  restrictedGoods?: string
+  feature?: string
 }
 
 export const buckydropBalance = () =>
@@ -113,3 +117,39 @@ export const buckydropSearch = (keyword: string, opts: { platform?: string; page
       ...(opts.sort === 'sales' ? { sortType: '9' } : opts.sort === 'price_asc' ? { sortType: '4' } : {}),
     },
   })
+
+// ---------------------------------------------------------------- orders (Order API)
+// Create and cancel change real orders: call them only from an admin click.
+
+export type BdShopOrderCreated = { partnerOrderNo?: string; shopOrderNo?: string; orderNo?: string; orderDeliveryLogistics?: string }
+
+/** Create Shop Order. BuckyDrop buys the goods, packs them and ships them to the customer. */
+export const buckydropCreateShopOrder = (body: unknown) =>
+  buckydropPost<BdShopOrderCreated>('/api/rest/v2/adapt/adaptation/order/shop-order/create', body)
+
+/** Cancel Shop Order. Only works before BuckyDrop submits the order for purchasing (a few minutes); later it fails with 10010109. */
+export const buckydropCancelShopOrder = (ref: { shopOrderNo?: string; partnerOrderNo?: string }) =>
+  buckydropPost<null>('/api/rest/v2/adapt/adaptation/order/shop-order/cancel', ref.shopOrderNo ? { shopOrderNo: ref.shopOrderNo } : { partnerOrderNo: ref.partnerOrderNo })
+
+export type BdOrderDetail = {
+  shopOrderInfo?: { partnerOrderNo?: string; shopOrderNo?: string } | null
+  soOrderInfo?: { soOrderCode?: string; orderStatus?: number; failureReasonList?: { failureType?: number; failureContent?: string }[] | null } | null
+  poOrderList?: { orderCode?: string; orderStatus?: number }[] | null
+  orderPackageList?: { packageInfo?: { packageCode?: string } | null }[] | null
+}
+
+/** Order Details Query, read-only. */
+export const buckydropOrderDetail = (ref: { shopOrderNo?: string; partnerOrderNo?: string }) =>
+  buckydropPost<BdOrderDetail>('/api/rest/v2/adapt/adaptation/order/detail', ref.shopOrderNo ? { shopOrderNo: ref.shopOrderNo } : { partnerOrderNo: ref.partnerOrderNo })
+
+export type BdPackageDetail = { packageCode?: string; pkgNormalStatus?: number; channelName?: string; turnOrder?: string }
+
+/** Parcel Details Query, read-only. */
+export const buckydropPackageDetail = (packageCode: string) =>
+  buckydropPost<BdPackageDetail>('/api/rest/v2/adapt/adaptation/pkg/detail', { packageCode })
+
+export type BdTracking = { traceNo?: string; providerTraceNo?: string; carrierTraceNo?: string; serviceName?: string; traceStatus?: number }
+
+/** Logistics Tracking Query, read-only. */
+export const buckydropTracking = (packageCode: string) =>
+  buckydropPost<BdTracking>('/api/rest/v2/adapt/adaptation/logistics/query-info', { packageCode })

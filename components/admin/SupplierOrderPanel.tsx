@@ -41,12 +41,15 @@ export function SupplierOrderPanel({
   fields,
   orderId,
   supplierOrder,
+  bdShopOrderNo = '',
   saveAction,
 }: {
   lines: SupplierLine[]
   fields: AddressField[]
   orderId: number
   supplierOrder: string
+  /** Set when the order went through the BuckyDrop API; then the saved number is BuckyDrop's. */
+  bdShopOrderNo?: string
   saveAction: (formData: FormData) => void | Promise<void>
 }) {
   const block = supplierAddressBlock(fields)
@@ -115,7 +118,7 @@ export function SupplierOrderPanel({
         </label>
         <button className="btn btn-sm">Spremi</button>
       </form>
-      {saved ? <p className="font-mono text-sm">1688 {saved}</p> : null}
+      {saved ? <p className="font-mono text-sm">{bdShopOrderNo && saved === bdShopOrderNo ? 'BuckyDrop' : '1688'} {saved}</p> : null}
     </div>
   )
 }

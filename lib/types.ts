@@ -187,6 +187,18 @@ export type Order = {
   reviewRequestSentAt: Date | null
   reviewRequestError: string | null
   supplierOrder: string
+  /** BuckyDrop Order API: partner order number we sent (empty when not sent through the API). */
+  bdPartnerNo?: string
+  bdShopOrderNo?: string
+  /** Short status from lib/buckydrop-order.ts (BD_STATUS_LABEL). */
+  bdStatus?: string
+  bdNote?: string
+  bdChannel?: string
+  bdEstimateFen?: number | null
+  bdPackageCode?: string
+  bdAttempt?: number
+  bdSentAt?: Date | null
+  bdUpdatedAt?: Date | null
   paidAt: Date | null
   shippedAt: Date | null
   createdAt: Date
