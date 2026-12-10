@@ -73,6 +73,7 @@ Uz proizvod upiši **proizvođača** i **odgovornu osobu u EU**. Bez toga artikl
    - `NEXT_PUBLIC_GA_ID` – Google Analytics 4 Measurement ID (`G-...`); učitava se tek kad posjetitelj prihvati kolačiće
    - `NEXT_PUBLIC_META_PIXEL_ID` – Meta Pixel za EU shop (`2530764860789773`). Učitava se tek nakon privole za kolačiće. Prazno = isključeno. Američki shop i dalje koristi `META_PIXEL_ID` i `META_CAPI_TOKEN`.
    - `NEXT_PUBLIC_GSC_VERIFICATION` – Google Search Console → HTML tag → vrijednost `content`
+   - `GROK_WEBHOOK_URL`, `GROK_WEBHOOK_SECRET` – opcionalno; POST obavijest kad poruka na `/api/staff/bridge` ide Groku. Prazno = isključeno.
 6. **Deployment Protection** – Settings → Deployment Protection: za **Production** isključi Vercel Authentication (shop mora biti javan na `firecase.net`). Za **Preview** može ostati uključeno.
 7. **Redeploy** (Deployments → ⋯ → Redeploy) nakon dodavanja varijabli.
 
