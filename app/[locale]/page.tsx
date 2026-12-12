@@ -3,11 +3,11 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { BuildSetCard, cutoutsFirst } from '@/components/BuildSetCard'
 import { CollectionIndex, type IndexItem } from '@/components/CollectionIndex'
-import { SaleStrip, type SaleItem } from '@/components/SaleStrip'
+import { FeaturedSet, type FeaturedSetCard } from '@/components/FeaturedSet'
 import { ScrollCta } from '@/components/ScrollCta'
 import { Mark } from '@/components/Mark'
 import { ArrowIcon, PlusIcon } from '@/components/icons'
-import { getActiveProducts, getProductBySlug } from '@/lib/products'
+import { getActiveProducts } from '@/lib/products'
 import { getHomepageReviews } from '@/lib/reviews'
 import { ReviewsStrip } from '@/components/ProductReviews'
 import { getSettings } from '@/lib/settings'
@@ -19,7 +19,8 @@ import { href, isPageSegment, pageLocale, type Locale } from '@/lib/routes'
 import { loc } from '@/lib/types'
 import { t } from '@/lib/dict'
 import { catalogueCases, catalogueSets, isSetProduct } from '@/lib/setovi'
-import { hourSeed, interleaveSets, isOnSale, salePercent, seededRandom, shuffle } from '@/lib/home-order'
+import { hourSeed, interleaveSets, isOnSale, seededRandom, shuffle } from '@/lib/home-order'
+import { pickFeaturedSet } from '@/lib/featured-set'
 import { isLowStock, withLowStockFirst } from '@/lib/stock'
 import { BUILD_SET_TIERS, buildableCase } from '@/lib/set-builder'
 import { SOCIAL_PROFILES } from '@/lib/seo'
@@ -64,26 +65,30 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const pool = interleaveSets(order.map(toItem))
   const items = pool.slice(0, 8)
 
-  // Discounted products, with the Omnibus 30-day lowest price from the product query.
-  const saleProducts = catalogueCases(products).filter(isOnSale)
-  const saleRows = await Promise.all(saleProducts.map((p) => getProductBySlug(p.slug)))
-  const sale: SaleItem[] = saleProducts.map((p, i) => {
-    const lowest = saleRows[i]?.lowest30 ?? p.priceCents
-    return {
-      slug: p.slug,
-      href: href(locale, 'product', p.slug),
-      name: loc(p, 'name', locale),
-      short: loc(p, 'short', locale),
-      image: p.images[0] ?? '',
-      price: show(p.priceCents),
-      compare: show(p.compareCents ?? p.priceCents),
-      lowestLine: `${d.lowest30}: ${show(lowest)}`,
-      percent: salePercent(p.priceCents, saleRows[i]?.lowest30),
-    }
-  })
+  // Highlighted set (Božićni set). Nothing renders until the set is accepted and published in admin.
+  const featured = pickFeaturedSet(products, (eurCents) => marketCents(eurCents, m))
+  const fmt = (cents: number) => money(cents, locale, m.currency)
+  const featuredCard: FeaturedSetCard | null = featured && {
+    href: href(locale, 'product', featured.set.slug),
+    image: featured.image,
+    name: loc(featured.set, 'name', locale),
+    lead: d.xmasLead,
+    text: d.xmasText,
+    badge: d.xmasBadge,
+    parts: featured.parts.map(({ ref, product }) => {
+      const v = ref.colour ? (product.variants ?? []).find((variant) => variant.hr === ref.colour) : undefined
+      const colour = v ? (locale === 'en' && v.en ? v.en : v.hr) : ''
+      return colour ? `${loc(product, 'name', locale)} · ${colour}` : loc(product, 'name', locale)
+    }),
+    price: fmt(featured.priceCents),
+    separateLine: featured.separateCents != null ? d.setSeparate(fmt(featured.separateCents)) : '',
+    saveLine: featured.separateCents != null ? d.xmasSave(fmt(featured.separateCents - featured.priceCents)) : '',
+    freeShip: featured.set.freeShipping ? d.setFreeShip : '',
+    cta: d.xmasCta,
+  }
   // Real case photos for the "Napravi svoj set" block, in this hour's order.
   const buildPhotos = cutoutsFirst(shuffle(catalogueCases(products).filter(buildableCase), seededRandom(hourSeed() + 1)).map((p) => p.images[0] ?? ''))
-  const n = (k: number) => String(k + (sale.length ? 1 : 0)).padStart(2, '0')
+  const n = (k: number) => String(k + (featuredCard ? 1 : 0)).padStart(2, '0')
   const freeLabel = m.id === 'us' ? euros(s.usFreeThresholdCents, locale, m.currency) : euros(s.freeThresholdCents, locale)
   const freeSetMin = BUILD_SET_TIERS.find((tier) => tier.freeShipping)?.min
   const faq: [string, string][] = [...d.faq.slice(0, 2), d.freeShipFaq(freeLabel, freeSetMin), ...d.faq.slice(2)]
@@ -121,7 +126,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         </div>
       </section>
 
-      <SaleStrip items={sale} title={d.saleT} badge={d.saleBadge} index="01" />
+      <FeaturedSet card={featuredCard} title={d.xmasT} index="01" />
 
       <section className="container-x pt-24 md:pt-40" aria-labelledby="kolekcija">
         {items.length ? (
