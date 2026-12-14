@@ -30,6 +30,8 @@ import {
   usableChannels,
   type ShopOrderInput,
   type ShopOrderLine,
+  buildRemark,
+  engravingRemark,
 } from './buckydrop-order'
 import { supplierViewLines } from './set-order'
 import { SUPPLIER_NOTE, formatSupplierPhone, hrCounty } from './supplier-order'
@@ -141,9 +143,10 @@ async function build(o: Order, products: Product[]): Promise<Built> {
   const balance = await buckydropBalance()
 
   const phone = formatSupplierPhone(o.phone, country)
-  const engravings = lines.filter((l) => l.engraving).map((l) => `${l.name}: ${l.engraving}`)
+  const engravings = engravingRemark(lines.map((l, i) => ({ skuCode: previewLines[i]?.skuCode || '', productName: previewLines[i]?.productName || l.name, engraving: l.engraving || '' })))
   const notes = lines.filter((l) => l.note).map((l) => `${l.name}: ${l.note}`)
-  const remark = [SUPPLIER_NOTE, ...notes].join(' ')
+  const fullRemark = buildRemark(SUPPLIER_NOTE, engravings, notes)
+  const remark = fullRemark ?? ''
 
   const input = {
     partnerOrderNo: partnerOrderNo(o.orderNumber, (o.bdAttempt ?? 0) + 1),
@@ -171,7 +174,8 @@ async function build(o: Order, products: Product[]): Promise<Built> {
   if (!ship?.ok) warnings.push(`Cijene dostave: ${ship ? ship.error : 'nema stavki'}`)
 
   const problems: string[] = []
-  if (engravings.length) problems.push('Narudžba ima gravuru. Pošalji je ručno na 1688, jer tekst gravure ide dobavljaču, a ne BuckyDropu.')
+  if (fullRemark === null) problems.push('Tekst gravure je predug za BuckyDrop napomenu (najviše 500 znakova). Skrati ga ili pošalji narudžbu ručno.')
+  if (engravings && lines.some((l, i) => l.engraving && !previewLines[i]?.skuCode)) problems.push('Stavka s gravurom nema SKU, pa je dobavljač ne može prepoznati.')
   for (const l of previewLines) if (l.error) problems.push(`${l.name}: ${l.error}`)
 
   const preview: BdPreview = {

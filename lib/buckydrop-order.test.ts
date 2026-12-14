@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  buildRemark,
   buildShopOrderBody,
+  engravingRemark,
+  REMARK_MAX,
   canCancel,
   defaultChannel,
   matchSku,
@@ -188,4 +191,18 @@ test('trackingFromTrace prefers the carrier number', () => {
   assert.equal(trackingFromTrace({ traceNo: 'T1', providerTraceNo: 'P1', carrierTraceNo: 'C1' }), 'C1')
   assert.equal(trackingFromTrace({ traceNo: 'T1' }), 'T1')
   assert.equal(trackingFromTrace(null), '')
+})
+
+test('engravings go into the order remark in the format BuckyDrop asked for', () => {
+  const e = engravingRemark([
+    { skuCode: '123456', productName: 'Ornament', engraving: 'Lucas' },
+    { skuCode: '789012', productName: 'Marble', engraving: '' },
+    { skuCode: '345678', productName: 'Saddler', engraving: "Emma's" },
+  ])
+  assert.equal(e, "SKU 123456 / Ornament: Engrave 'Lucas'; SKU 345678 / Saddler: Engrave 'Emma’s'")
+  const r = buildRemark('Dropshipping order.', e, ['Marble: note'])
+  assert.ok(r?.startsWith(`ENGRAVING: ${e}.`))
+  assert.ok(r?.endsWith('Marble: note'))
+  assert.equal(buildRemark('Note.', '', []), 'Note.')
+  assert.equal(buildRemark('Note.', 'x'.repeat(REMARK_MAX), []), null)
 })

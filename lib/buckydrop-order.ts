@@ -176,6 +176,23 @@ export type ShopOrderInput = {
 }
 
 const cut = (s: string, n: number) => s.trim().slice(0, n)
+
+/** BuckyDrop only takes an order-level remark (max 500). Their 1688 buyers want engravings as "SKU x / Product: Engrave 'text'". */
+export const REMARK_MAX = 500
+
+export function engravingRemark(lines: { skuCode: string; productName: string; engraving: string }[]) {
+  return lines
+    .filter((l) => l.engraving.trim())
+    .map((l) => `SKU ${l.skuCode || '?'} / ${l.productName.trim()}: Engrave '${l.engraving.trim().replace(/'/g, '\u2019')}'`)
+    .join('; ')
+}
+
+/** Engravings go first so nothing of them is ever cut; null when the whole remark does not fit. */
+export function buildRemark(supplierNote: string, engravings: string, notes: string[]) {
+  const parts = [engravings ? `ENGRAVING: ${engravings}.` : '', supplierNote, ...notes].filter(Boolean)
+  const remark = parts.join(' ')
+  return remark.length <= REMARK_MAX ? remark : engravings && `ENGRAVING: ${engravings}.`.length > REMARK_MAX ? null : remark
+}
 const money2 = (n: number) => Math.round(n * 100) / 100
 
 /** Request body for POST /api/rest/v2/adapt/adaptation/order/shop-order/create. */
